@@ -91,6 +91,7 @@ function route() {
   if (session) return;
   view = VIEWS[next] ? next : 'home';
   fresh = null;
+  document.body.dataset.view = view;
   $$('#nav a').forEach((a) => (a.hash === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   VIEWS[view]();
   window.scrollTo(0, 0);
@@ -151,9 +152,8 @@ function renderResume(open) {
   for (const q of mine) groups.set(q.group, [...(groups.get(q.group) || []), q]);
   const row = (q) => `<li><span>${esc(q.text)}</span><button class="btn sm" data-act="practice-q" data-id="${esc(q.id)}" aria-label="Practice: ${esc(q.text)}">Practice</button><button class="btn quiet sm" data-act="drop-q" data-id="${esc(q.id)}" aria-label="Remove: ${esc(q.text)}">Remove</button></li>`;
   const textBox = (label, btn) => `<label class="field"><span>${label}</span><textarea id="resumeText" rows="12" placeholder="Paste your resume text here">${esc(r?.text || '')}</textarea></label><div class="row"><button class="btn" data-act="resume-text">${btn}</button></div>`;
-  main.innerHTML = `<div class="head"><div><h1>Resume</h1></div>
-      ${r ? '<div class="row"><button class="btn" data-act="resume-file">Upload a new PDF</button><button class="btn quiet" data-act="drop-resume">Remove resume</button></div>' : ''}</div>
-    ${Guides.html('resume')}<p class="notice in" id="resumeMsg" role="alert" hidden></p>
+  main.innerHTML = `${Guides.html('resume')}${r ? '<div class="head"><div></div><div class="row"><button class="btn" data-act="resume-file">Upload a new PDF</button><button class="btn quiet" data-act="drop-resume">Remove resume</button></div></div>' : ''}
+    <p class="notice in" id="resumeMsg" role="alert" hidden></p>
     ${r ? `<section class="card"><h2>${mine.length ? `${plural(mine.length, 'question')} from your resume` : 'No questions could be made yet'}</h2>
         <p class="sub">${mine.length ? `Made from ${esc(r.name || 'your resume')} by simple rules, so a few may read oddly. Remove any you do not want.` : 'We could not find jobs, projects or bullets. Check the text below. A heading such as “Experience” or “Projects” on its own line helps.'}</p>
         ${[...groups].map(([g, qs], i) => `<details class="rgroup" data-group="${esc(g)}" ${(Array.isArray(open) ? open.includes(g) : i === 0) ? 'open' : ''}><summary>${esc(g)} <small>${plural(qs.length, 'question')}</small></summary><ul class="rlist">${qs.map(row).join('')}</ul></details>`).join('')}
@@ -227,13 +227,13 @@ const filter = { q: '', tag: '' };
 function renderStories() {
   if (!db.stories.length) {
     main.innerHTML = `${Guides.html('stories')}<section class="empty">
-      <h1>Add your first story</h1>
+      <h2>Add your first story</h2>
       <div class="row center"><button class="btn primary big" data-act="new-story">Add your first story</button></div></section>`;
     return;
   }
-  main.innerHTML = `<div class="head"><div><h1>Stories</h1><p class="sub" id="storySummary"></p></div>
+  main.innerHTML = `${Guides.html('stories')}<div class="head"><div><p class="sub" id="storySummary"></p></div>
       <button class="btn primary" data-act="new-story">Add story</button></div>
-    ${Guides.html('stories')}<div class="filters"><input type="search" id="q" placeholder="Search stories" aria-label="Search stories" value="${esc(filter.q)}">
+    <div class="filters"><input type="search" id="q" placeholder="Search stories" aria-label="Search stories" value="${esc(filter.q)}">
       <div class="chips" role="group" aria-label="Filter by competency">${['', ...TAGS].map((t) => `<button class="chip" data-act="filter-tag" data-tag="${esc(t)}" aria-pressed="${filter.tag === t}">${esc(t || 'All')}</button>`).join('')}</div></div>
     <div class="cards" id="cards"></div>`;
   renderCards();
@@ -367,8 +367,7 @@ function renderCoach() {
   if (!storyById(setup.storyId)) setup.storyId = [...db.stories].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id || '';
   if (!ceo && setup.cat && !questionPool().length) setup.cat = '';
   setup.q ||= randomQuestion();
-  main.innerHTML = `<div class="head"><div><h1>${ceo ? 'CEO Mode' : 'Coach'}</h1></div></div>
-    ${setup.step === 'pick' ? Guides.html(view) : ''}
+  main.innerHTML = `${setup.step === 'pick' ? Guides.html(view) : Guides.bar(view)}
     ${stepBar(setup.step === 'pick' ? 1 : 2)}
     ${SR ? '' : '<p class="notice in">This browser has no speech recognition. Open this page in Google Chrome or Microsoft Edge on a computer to record.</p>'}
     ${setup.step === 'pick' ? pickStep(setup, ceo) : readyStep(setup, ceo)}`;
@@ -771,7 +770,7 @@ function progressOptions() {
 function renderProgress() {
   const opts = progressOptions();
   if (!opts.size) {
-    main.innerHTML = `${Guides.html('progress')}<section class="empty"><h1>No attempts yet</h1><p>Record an answer in the Coach and it will show up here.</p>
+    main.innerHTML = `${Guides.html('progress')}<section class="empty"><h2>No attempts yet</h2><p>Record an answer in the Coach and it will show up here.</p>
       <div class="row center"><button class="btn primary" data-act="go-coach">Go to the Coach</button></div></section>`;
     return;
   }
@@ -782,9 +781,9 @@ function renderProgress() {
     : diff === 0 ? `Filler words are unchanged since your first attempt, at ${last.fillersPerMin.toFixed(1)} per minute.`
     : `Filler words are ${diff < 0 ? 'down' : 'up'} from ${first.fillersPerMin.toFixed(1)} to ${last.fillersPerMin.toFixed(1)} per minute over ${rows.length} attempts.`;
   const mixed = progressKey === RANDOM || progressKey === CEO_ALL;
-  main.innerHTML = `<div class="head"><div><h1>Progress</h1><p class="sub">${summary}</p></div>
+  main.innerHTML = `${Guides.html('progress')}<div class="head"><div><p class="sub">${summary}</p></div>
       ${progressKey !== RANDOM && progressKey !== CEO_ALL && !progressKey.startsWith('q:') && !storyById(progressKey) ? '' : '<button class="btn primary" data-act="practice-this">Practice this</button>'}</div>
-    ${Guides.html('progress')}<label class="field pick"><span>Show</span><select id="pickProgress">${[...opts].map(([k, t]) => `<option value="${esc(k)}" ${k === progressKey ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="field pick"><span>Show</span><select id="pickProgress">${[...opts].map(([k, t]) => `<option value="${esc(k)}" ${k === progressKey ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
     <div class="charts"><figure class="card"><figcaption>Filler words per minute<small>Lower is better</small></figcaption><div class="chart" id="c1"></div></figure>
       <figure class="card"><figcaption>Duration<small>Minutes and seconds</small></figcaption><div class="chart" id="c2"></div></figure></div>
     ${ceoProgress(rows)}

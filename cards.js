@@ -75,7 +75,7 @@ const Deck = (() => {
       : `<div class="deck-none"><h2>${state.show === 'again' ? 'Nothing to review here' : 'No cards here'}</h2><p>${state.show === 'again' ? 'Cards you mark “Still learning” wait for you here.' : 'Try another topic.'}</p><button class="btn primary" data-act="card-all">See all cards</button></div>`}
       <div class="deck-sum"><p>${got} of ${CARDS.length} cards learned</p><div class="deck-bar"><i style="width:${(got / CARDS.length) * 100}%"></i></div>${got || again ? '<button class="btn quiet sm" data-act="card-reset">Clear my marks</button>' : ''}</div>`;
   }
-  const page = () => `<div class="head"><div><h1>Flashcards</h1></div></div>${Guides.html('cards')}<section class="deck" id="deck">${stage()}</section>
+  const page = () => `${Guides.html('cards')}<section class="deck" id="deck">${stage()}</section>
     <p class="fine deck-note">Ideas are paraphrased from talks by the speakers named on each card. The stories are fiction, written to illustrate them. This app is not affiliated with or endorsed by any speaker named.</p>`;
   const draw = (focus) => { $('#deck').innerHTML = stage(); if (focus) $(focus)?.focus({ preventScroll: true }); };
   const same = (act, val) => `#deck [data-act=${act}][data-val="${CSS.escape(val)}"]`;

@@ -1,1 +1,47 @@
-# Your-Friend-Speaker-Coach
+# Your Friend, Speaker Coach
+
+Practice interview answers out loud and get a clear scorecard on your timing, pace and filler words. It runs entirely in the browser: free, no account, no server, no paid APIs.
+
+**[Try it live](https://mikepav-dot.github.io/Your-Friend-Speaker-Coach/)** (recording works best in Google Chrome or Microsoft Edge on a computer)
+
+![Home screen with a welcome note and three steps: add your stories, practice out loud, see your progress](docs/home.png)
+
+## What it does
+
+- **Stories:** write real experiences once as Situation, Action and Result, and note which questions each can answer. Shows speaking time and warns you past 90 seconds.
+- **Coach:** pick from 85 interview questions in seven categories, take a guided breath, record, and see a live transcript.
+- **Scorecard:** a plain-English summary first, then time, words per minute, filler words, hedge words, and whether you opened with your main point.
+- **CEO Mode:** for presentations and executive answers. Measures pauses, and checks for linking, business impact, trade-offs and structure.
+- **Resume:** upload a PDF to get questions about your own jobs, projects and numbers.
+- **Progress:** charts of filler words, duration and structure over time.
+
+![Scorecard with a plain-English summary above the detailed numbers](docs/scorecard.png)
+
+*Screenshots use the built-in, made-up sample attempts.*
+
+## Privacy
+
+- Stories, resume text, transcripts and scores are saved only in your own browser. The app has no server and no tracking.
+- While you record, your browser sends audio to its own speech service (Google for Chrome, Microsoft for Edge) to make the transcript. Audio recordings are not saved.
+- Clearing your browsing data deletes everything, so use **More > Download a backup**.
+
+## Good to know
+
+- All scores are rule-based estimates, not a judgment of your answer. **Copy for Claude** prepares a prompt you can paste into an AI assistant for deeper feedback.
+- Speech recognition often leaves out "um" and "uh". You can play the recording back and add them.
+
+## How it is built
+
+Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web Audio, MediaRecorder and local storage. PDF reading uses [pdf.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0, in `vendor`).
+
+| File | What is in it |
+|---|---|
+| `bank.js` | Interview questions |
+| `analysis.js` | Word lists, limits and scoring |
+| `ceo.js` | CEO Mode analysis |
+| `resume.js` | Resume reading and question making |
+| `app.js` | Screens, recording and storage |
+
+## Run it on your own computer
+
+Download the code, then in Terminal run `bash start.command` from its folder (macOS). On any system with Python, run `python3 -m http.server 8765` and open http://localhost:8765.

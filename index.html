@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Practice interview answers out loud and get a scorecard on timing, pace and filler words. Free, no account, saved only in your browser.">
+  <meta property="og:title" content="Your Friend, Speaker Coach">
+  <meta property="og:description" content="Practice interview answers out loud and get a scorecard on timing, pace and filler words. Free, no account.">
+  <meta property="og:type" content="website">
+  <title>Your Friend, Speaker Coach</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%2317658a' d='M8 3h20a6 6 0 0 1 6 6v13a6 6 0 0 1-6 6H16l-8 6v-6a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6Z'/%3E%3Ccircle fill='%23f58a70' cx='25' cy='10.500' r='3'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.600' stroke-linecap='round' d='M7 18c3-3.400 5.500-3.400 8 0s5 3.400 7 0 4-3 7-.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="#home">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><path class="bubble" d="M8 3h20a6 6 0 0 1 6 6v13a6 6 0 0 1-6 6H16l-8 6v-6a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6Z"/><circle class="sun" cx="25" cy="10.5" r="3"/><path class="crest" d="M7 18c3-3.4 5.500-3.400 8 0s5 3.400 7 0 4-3 7-.5"/></svg>
+        <span>Your Friend, <em>Speaker Coach</em></span>
+      </a>
+      <nav id="nav" aria-label="Main">
+        <a href="#home">Home</a>
+        <a href="#stories">Stories</a>
+        <a href="#coach">Coach</a>
+        <a href="#ceo">CEO Mode</a>
+        <a href="#resume">Resume</a>
+        <a href="#progress">Progress</a>
+      </nav>
+      <details class="menu" id="menu">
+        <summary>More</summary>
+        <div class="menu-pop">
+          <button data-act="export">Download a backup</button>
+          <button data-act="import">Restore from a backup</button>
+          <button data-act="load-samples">Load sample attempts</button>
+          <button data-act="clear-samples">Remove sample attempts</button>
+          <button data-act="waves" id="waveBtn">Turn off wave animation</button>
+        </div>
+      </details>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <input type="file" id="resumeFile" accept="application/pdf,.pdf" hidden>
+    </div>
+  </header>
+
+  <p class="notice" id="fileNotice" hidden>You opened this file directly. Start it with <b>start.command</b> instead, so your browser remembers your microphone permission. Stories saved here will not appear there unless you use More › Download a backup.</p>
+  <main id="main" tabindex="-1"></main>
+
+  <div class="sea" aria-hidden="true"><svg class="s1" viewBox="0 0 1200 100" preserveAspectRatio="none"><path d="M0 40C100 10 200 10 300 40S500 70 600 40S800 10 900 40S1100 70 1200 40V100H0Z"/></svg><svg class="s2" viewBox="0 0 1200 100" preserveAspectRatio="none"><path d="M0 40C100 10 200 10 300 40S500 70 600 40S800 10 900 40S1100 70 1200 40V100H0Z"/></svg><svg class="s3" viewBox="0 0 1200 100" preserveAspectRatio="none"><path d="M0 40C100 10 200 10 300 40S500 70 600 40S800 10 900 40S1100 70 1200 40V100H0Z"/></svg></div>
+
+  <dialog id="editor" aria-labelledby="edTitle"></dialog>
+  <dialog id="confirm" class="small" aria-labelledby="cfTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="analysis.js?v=4"></script>
+  <script src="ceo.js?v=4"></script>
+  <script src="bank.js?v=4"></script>
+  <script src="resume.js?v=4"></script>
+  <script src="data.js?v=4"></script>
+  <script src="app.js?v=4"></script>
+</body>
+</html>

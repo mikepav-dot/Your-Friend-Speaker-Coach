@@ -257,6 +257,21 @@ q { quotes: "“" "”"; background: var(--brand-wash); border-radius: 5px; padd
 @media (max-width: 560px) { nav a { flex: 1 0 30%; } .steps li { font-size: 12px; } .rlist li { flex-wrap: wrap; } .rlist span { flex-basis: 100%; } .topbar { position: static; } }
 .welcome { background: #f3faf8; border-color: #a8d3ca; } .welcome p { margin-top: 6px; max-width: 80ch; } .welcome ul { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; max-width: 90ch; }
 @media (min-width: 640px) and (max-width: 860px) { .hero-in { padding-bottom: 210px; } }
-.dawn .face { animation: nod 5s ease-in-out infinite; transform-origin: 290px 240px; } .dawn .eyes { animation: blink 4.6s infinite; transform-origin: 290px 173px; }
-.still .dawn * { animation: none !important; }
+.dawn .face, .guide .face { animation: nod 5s ease-in-out infinite; transform-origin: 290px 240px; } .dawn .eyes, .guide .eyes { animation: blink 4.6s infinite; transform-origin: 290px 173px; }
+.still .dawn *, .still .guide * { animation: none !important; }
 @keyframes nod { 50% { transform: translateY(2px) rotate(1.6deg); } } @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
+
+/* Section hosts */
+.guide { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 0 34px; align-items: center; margin-bottom: 26px; }
+.guide > svg { width: 100%; display: block; }
+.say { position: relative; background: #f3faf8; border: 1px solid #a8d3ca; border-radius: 20px; padding: 24px 28px; }
+.say::before { content: ""; position: absolute; left: -11px; top: 50%; width: 20px; height: 20px; margin-top: -10px; background: #f3faf8; border: 1px solid #a8d3ca; border-width: 0 0 1px 1px; transform: rotate(45deg); }
+.say h2 { font-size: 24px; } .say p { margin-top: 6px; font-size: 16.5px; max-width: 64ch; }
+.say ol { list-style: none; counter-reset: s; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; font-size: 16px; }
+.say li { counter-increment: s; position: relative; padding-left: 40px; min-height: 28px; line-height: 28px; max-width: 70ch; line-height: 1.5; padding-top: 2px; }
+.say li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; font-size: 15px; }
+.say .host-tip { margin-top: 14px; } .say .btn { margin-top: 16px; }
+.guide-min { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 5px 20px 5px 6px; border: 1px solid #a8d3ca; border-radius: 999px; background: #f3faf8; font-weight: 600; cursor: pointer; } .guide-min:hover { background: var(--foam); } .guide-min svg { width: 46px; }
+.guide-note { display: flex; align-items: center; gap: 16px; padding: 10px 18px 10px 12px; border-radius: 16px; background: #f3faf8; border: 1px solid #a8d3ca; } .guide-note svg { width: 84px; flex: none; } .guide-note p { font-size: 17px; }
+@media (max-width: 700px) { .guide { grid-template-columns: minmax(0, 1fr); gap: 16px; } .guide > svg { width: 170px; margin: 0 auto; } .say { padding: 20px 18px; } .say::before { left: 50%; top: -11px; margin: 0 0 0 -10px; border-width: 1px 0 0 1px; } }
+.empty h1 + .row { margin-top: 20px; }

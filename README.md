@@ -10,6 +10,8 @@ Practice interview answers out loud and get a clear scorecard on your timing, pa
 
 ## What it does
 
+Each section has a friendly host who explains, in three short steps, what to do there.
+
 - **Stories:** write real experiences once as Situation, Action and Result, and note which questions each can answer. Shows speaking time and warns you past 90 seconds.
 - **Coach:** pick from 85 interview questions in seven categories, take a guided breath, record, and see a live transcript.
 - **Scorecard:** a plain-English summary first, then time, words per minute, filler words, hedge words, and whether you opened with your main point.
@@ -42,6 +44,7 @@ Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web
 | `analysis.js` | Word lists, limits and scoring |
 | `ceo.js` | CEO Mode analysis |
 | `resume.js` | Resume reading and question making |
+| `guides.js` | The section hosts: what they say and how they are drawn |
 | `app.js` | Screens, recording and storage |
 
 ## Run it on your own computer

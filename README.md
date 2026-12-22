@@ -1,3 +1,5 @@
+<img src="logo.svg" alt="Speech bubble logo with a sunrise over the sea" width="96">
+
 # Your Friend, Speaker Coach
 
 Practice interview answers out loud and get a clear scorecard on your timing, pace and filler words. It runs entirely in the browser: free, no account, no server, no paid APIs.

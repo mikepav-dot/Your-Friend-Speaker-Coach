@@ -4,7 +4,7 @@ Practice interview answers out loud and get a clear scorecard on your timing, pa
 
 **[Try it live](https://mikepav-dot.github.io/Your-Friend-Speaker-Coach/)** (recording works best in Google Chrome or Microsoft Edge on a computer)
 
-![Home screen with a welcome note and three steps: add your stories, practice out loud, see your progress](docs/home.png)
+![Home screen with a sunrise banner that says Say it out loud here first, and a button to record an answer](docs/home.png)
 
 ## What it does
 

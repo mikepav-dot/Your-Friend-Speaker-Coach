@@ -106,8 +106,12 @@ function renderHome() {
     { title: 'See your progress', text: 'Watch your filler words drop and your timing improve.', done: t ? `Last practiced ${shortDate(db.attempts[t - 1].date)}` : '', act: 'go-progress', label: 'See your progress' },
   ];
   const next = !n && !t ? 0 : 1;
-  main.innerHTML = `<section class="hero"><h1>Practice your interview answers with a calm, honest friend.</h1>
-      <p>Answer out loud, get clear feedback, and hear yourself get better.</p></section>
+  main.innerHTML = `<section class="hero">
+      <svg class="dawn" viewBox="0 0 520 420" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><g class="rings"><circle cx="330" cy="290" r="150"/><circle cx="330" cy="290" r="205"/><circle cx="330" cy="290" r="260"/></g><circle class="sun" cx="330" cy="290" r="98"/></svg>
+      <svg class="tide" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path class="t1" d="M0 46C150 4 300 4 450 40S780 88 930 46S1110 12 1200 30V120H0Z"/><path class="t2" d="M0 74C140 44 280 44 420 70S720 112 880 78S1100 48 1200 66V120H0Z"/><path class="t3" d="M0 98C160 76 320 80 480 96S800 118 960 98S1130 84 1200 92V120H0Z"/></svg>
+      <div class="hero-in"><h1>Say it out loud here first.</h1>
+        <p>Practice your interview answers with a calm, honest friend. Hit record, start talking, and find out what to fix before the real thing.</p>
+        <button class="btn hero-go" data-act="go-coach">${t ? 'Record another answer' : 'Record your first answer'}</button></div></section>
     <section class="card welcome"><h2>Welcome</h2>
       <p>This free app helps you get ready for interviews and presentations. Save your stories, practice with real interview questions, and get a scorecard on your timing, pace and filler words.</p>
       <ul><li><b>Your data stays with you.</b> Stories, resume text and scores are saved only in this browser. There is no account, and the maker of this app cannot see them. Clearing your browsing data deletes them, so download a backup from the More menu.</li>

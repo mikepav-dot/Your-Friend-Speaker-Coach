@@ -17,6 +17,7 @@ Each section has a friendly host who explains, in three short steps, what to do 
 - **Scorecard:** a plain-English summary first, then time, words per minute, filler words, hedge words, and whether you opened with your main point.
 - **CEO Mode:** for presentations and executive answers. Measures pauses, and checks for linking, business impact, trade-offs and structure.
 - **Resume:** upload a PDF to get questions about your own jobs, projects and numbers.
+- **Flashcards:** 42 short stories and tips on speaking, listening and leading. Flip a card, then sort it into "Got it" or "Still learning".
 - **Progress:** charts of filler words, duration and structure over time.
 
 ![Scorecard with a plain-English summary above the detailed numbers](docs/scorecard.png)
@@ -44,6 +45,7 @@ Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web
 | `analysis.js` | Word lists, limits and scoring |
 | `ceo.js` | CEO Mode analysis |
 | `resume.js` | Resume reading and question making |
+| `cards.js` | The flashcards and the page that shows them |
 | `guides.js` | The section hosts: what they say and how they are drawn |
 | `app.js` | Screens, recording and storage |
 

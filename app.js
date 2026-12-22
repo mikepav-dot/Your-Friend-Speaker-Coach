@@ -83,7 +83,7 @@ const tagChip = (t) => `<span class="tag" data-i="${TAGS.indexOf(t)}">${esc(t)}<
 const lengthWarning = (sec) => `Runs ${plural(Math.max(1, Math.round(sec - A.LIMIT_SEC)), 'second')} over the 90-second limit. Cut about ${plural(Math.max(1, Math.ceil(((sec - A.LIMIT_SEC) / 60) * A.STORY_WPM)), 'word')}.`;
 
 /* ---------- Routing ---------- */
-const VIEWS = { home: renderHome, resume: renderResume, stories: renderStories, coach: renderCoach, ceo: renderCoach, progress: renderProgress };
+const VIEWS = { home: renderHome, resume: renderResume, stories: renderStories, coach: renderCoach, ceo: renderCoach, progress: renderProgress, cards: () => { main.innerHTML = Deck.page(); } };
 let view = 'home';
 function route() {
   const next = location.hash.slice(1);
@@ -138,7 +138,8 @@ function renderHome() {
         <li><b>Use Google Chrome or Microsoft Edge.</b> Recording works best there, on a computer. While you record, the browser sends your audio to its own speech service (Google or Microsoft) to make the transcript.</li></ul></section>
     <ol class="home">${steps.map((s, i) => `<li class="card ${i === next ? 'next' : ''}"><h2>${i + 1}. ${s.title}</h2><p>${s.text}</p><p class="done">${esc(s.done)}</p>
       <button class="btn ${i === next ? 'primary' : ''}" data-act="${s.act}">${s.label}</button></li>`).join('')}</ol>
-    <section class="card also"><div><h2>Have a resume?</h2><p>Upload the PDF and get questions about your own jobs, projects and numbers.</p></div><button class="btn" data-act="go-resume">${db.resume ? 'Open your resume questions' : 'Upload your resume'}</button></section>`;
+    <section class="card also"><div><h2>Have a resume?</h2><p>Upload the PDF and get questions about your own jobs, projects and numbers.</p></div><button class="btn" data-act="go-resume">${db.resume ? 'Open your resume questions' : 'Upload your resume'}</button></section>
+    <section class="card also"><div><h2>Only have a minute?</h2><p>Flip through ${CARDS.length} flashcards on speaking, listening and leading.</p></div><button class="btn" data-act="go-cards">Open the flashcards</button></section>`;
 }
 
 /* ---------- Resume ---------- */
@@ -1089,6 +1090,7 @@ const actions = {
     if (!(await ask({ title: 'Remove all pasted questions?', body: 'Your attempts stay in Progress.', ok: 'Remove questions' }))) return;
     db.questions = db.questions.filter((q) => q.source !== 'claude'); save(); renderResume();
   },
+  ...Deck.actions, 'go-cards': () => go('cards'),
   waves() { const off = document.body.classList.toggle('still'); try { localStorage.setItem('speaker-coach-still', off ? '1' : ''); } catch { /* only a preference */ } waveLabel(); },
   export: exportData,
   import: () => $('#importFile').click(),
@@ -1134,6 +1136,8 @@ $('#nav').addEventListener('click', (e) => {
   if (s && !session) { s.step = 'pick'; if (e.target.hash === location.hash) route(); }
 });
 window.addEventListener('hashchange', route);
+window.addEventListener('keydown', (e) => { if (view === 'cards' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !$('dialog[open]') && !$('#menu[open]')) Deck.key(e); });
+window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-cards') { Deck.load(); if (view === 'cards') Deck.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); if (!session && !$('dialog[open]') && !$('#fixText') && !$('#pasteQs')?.value) route(); } });
 window.addEventListener('beforeunload', (e) => { if (session || ($('#editor').open && editorState() !== editorStart)) e.preventDefault(); });
 let resizeTimer;

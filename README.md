@@ -14,7 +14,8 @@ Each section has a friendly host who explains, in three short steps, what to do 
 
 - **Stories:** write real experiences once as Situation, Action and Result, and note which questions each can answer. Shows speaking time and warns you past 90 seconds.
 - **Coach:** pick from 85 interview questions in seven categories, take a guided breath, record, and see a live transcript.
-- **Scorecard:** a plain-English summary first, then time, words per minute, filler words, hedge words, and whether you opened with your main point.
+- **Scorecard:** a grade out of 100 across seven to nine skills, such as main point first, numbers, certainty and a strong finish. Each skill shows quotes from your own answer, why it matters, how to do it, and an example. Then time, pace, filler words and hedge words.
+- **Interview guide:** what to do the week before, the day before, in the room, on video and afterward.
 - **CEO Mode:** for presentations and executive answers. Measures pauses, and checks for linking, business impact, trade-offs and structure.
 - **Resume:** upload a PDF to get questions about your own jobs, projects and numbers.
 - **Flashcards:** 42 short stories and tips on speaking, listening and leading. Flip a card, then sort it into "Got it" or "Still learning".
@@ -43,6 +44,7 @@ Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web
 |---|---|
 | `bank.js` | Interview questions |
 | `analysis.js` | Word lists, limits and scoring |
+| `skills.js` | The graded report: skills, points, evidence and lessons |
 | `ceo.js` | CEO Mode analysis |
 | `resume.js` | Resume reading and question making |
 | `cards.js` | The flashcards and the page that shows them |

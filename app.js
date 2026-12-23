@@ -1,5 +1,5 @@
 'use strict';
-const A = Analysis, C = Ceo, R = Resume;
+const A = Analysis, C = Ceo, R = Resume, K = Skills;
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const main = $('#main');
@@ -57,6 +57,7 @@ function save() {
 const storyById = (id) => db.stories.find((s) => s.id === id);
 const storyWords = (s) => A.countWords(`${s.situation} ${s.action} ${s.result}`);
 const metrics = (a) => A.analyze(a);
+const gradeOf = (a, m = metrics(a)) => K.grade(a, m, a.kind === 'ceo' ? C.analyze(a) : null);
 
 /* ---------- Small UI helpers ---------- */
 let toastTimer;
@@ -370,7 +371,19 @@ function renderCoach() {
   main.innerHTML = `${setup.step === 'pick' ? Guides.html(view) : Guides.bar(view)}
     ${stepBar(setup.step === 'pick' ? 1 : 2)}
     ${SR ? '' : '<p class="notice in">This browser has no speech recognition. Open this page in Google Chrome or Microsoft Edge on a computer to record.</p>'}
-    ${setup.step === 'pick' ? pickStep(setup, ceo) : readyStep(setup, ceo)}`;
+    ${setup.step === 'pick' ? pickStep(setup, ceo) + (ceo ? '' : prepGuide()) : readyStep(setup, ceo)}`;
+}
+/* Interview day advice, shown under the question list in the Coach. */
+const PREP = [
+  ['The week before', ['<b>Read the job description again.</b> Underline the skills it repeats, and use those same words when they are true for you.', '<b>Research four things:</b> yourself, the job, the company and the industry. Start with the company’s About page and recent news.', '<b>Prepare three or four stories.</b> Match each one to a skill in the job description, and include one about a mistake and what you learned.', '<b>Look up your interviewer.</b> A shared school, city or interest gives you something real to talk about.']],
+  ['The day before', ['<b>Do a mock interview</b> with someone who will be honest. Ask what you do with your hands, eyes and voice.', '<b>Practice your opening out loud.</b> First impressions form quickly, so know your first two sentences well.', '<b>Choose your clothes.</b> Go one step dressier than people wear there. Clean, comfortable and a good fit matter most.', '<b>Prepare four or five questions to ask.</b> Specific ones show you did your research.']],
+  ['In the room', ['<b>Arrive 10 to 15 minutes early.</b>', '<b>Treat it as a good conversation,</b> not a test. They are hoping you are the right person, and you are deciding about them too.', '<b>Listen, then build on what they said.</b> If they look lost, ask: “Am I giving you what you need?”', '<b>If you stumble, keep going.</b> Answer the next question as if it were the first.', '<b>No direct experience?</b> Say so simply, then show how fast you learned something similar.']],
+  ['On video or phone', ['<b>Look at the camera, not the screen.</b> That is how you make eye contact.', '<b>Put light on your face</b> and keep the background tidy.', '<b>Test your internet, microphone and battery</b> an hour before.', '<b>On the phone,</b> keep short notes nearby and put extra energy in your voice.']],
+  ['At the end and after', ['<b>Close with one sentence</b> on why you want the job and why you fit it.', '<b>Ask what the next steps are.</b>', '<b>Send a thank-you within 24 hours.</b> Mention one thing you talked about.']],
+];
+function prepGuide() {
+  return `<section class="prep"><h2>Get ready for the real interview</h2><p>What to do before, during and after. Open the part you need.</p>
+    ${PREP.map(([t, list]) => `<details><summary>${t}</summary><ul>${list.map((x) => `<li>${x}</li>`).join('')}</ul></details>`).join('')}</section>`;
 }
 function pickStep(setup, ceo) {
   const isStory = setup.mode === 'story', pool = questionPool();
@@ -392,16 +405,23 @@ function readyStep(setup, ceo) {
       ${isStory ? `<div class="prompt"><p class="q">${esc(s.title)}</p><div class="tags center">${s.tags.map(tagChip).join('')}</div></div>${notes(s)}`
       : `<div class="prompt"><p class="q">${esc(setup.q.text)}</p>${ceo || !setup.q.tag ? '' : `<div class="tags center">${tagChip(setup.q.tag)}</div>`}</div>
         ${helperNotes(setup.q)}`}
-      ${ceo ? Guides.note('ceo', isStory ? 'Tell me this story as if I run the company and have 90 seconds.' : 'Think of one <b>real project of your own</b>, and answer as if I am asking about that one.') + checklist() : '<ul class="tips"><li>Say your main point in the first sentence.</li><li>Aim for under 90 seconds.</li><li>When you need to think, pause. Silence beats “um”.</li></ul>'}
+      ${ceo ? Guides.note('ceo', isStory ? 'Tell me this story as if I run the company and have 90 seconds.' : 'Think of one <b>real project of your own</b>, and answer as if I am asking about that one.') + outline('ceo') + checklist() : outline(K.questionKind(isStory ? { storyId: s.id } : { question: setup.q.text })) + '<ul class="tips"><li>Aim for under 90 seconds.</li><li>When you need to think, pause. Silence beats “um”.</li></ul>'}
       <div class="go"><button class="btn" data-act="to-pick">Back</button>${isStory ? '' : `<button class="btn" data-act="shuffle">${ceo ? 'Another prompt' : 'Another question'}</button>`}
         <label class="inline">Breathe first for <select id="pickWait">${[[3, '3 seconds'], [8, '8 seconds'], [16, '16 seconds'], [32, '32 seconds']].map(([n, t]) => `<option value="${n}" ${setup.wait === n ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <button class="btn primary big" data-act="start" ${SR ? '' : 'disabled'}><i class="dot"></i>Start recording</button></div>
     </section>
     <p class="fine">While you record, your browser sends the audio to its speech service (Google for Chrome, Microsoft for Edge) to turn it into text, so you need to be online. The transcript is saved only in this browser.</p>`;
 }
+function outline(kind) {
+  const o = K.OUTLINE[kind];
+  return `<section class="outline"><h2>${o.title}</h2><ol>${o.steps.map(([t, what, eg]) => `<li><b>${t}</b><span>${what}</span><q>${eg}</q></li>`).join('')}</ol></section>`;
+}
 const notes = (s, label = 'Show my notes') => `<details class="notes"><summary>${esc(label)}</summary><dl>${[['Situation', s.situation], ['Action', s.action], ['Result', s.result]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v) || '–'}</dd>`).join('')}</dl></details>`;
 
 const MIC_HELP = 'Click the icon at the left of the address bar, allow the microphone, and try again. If it still does not work, check that your computer’s privacy settings let your browser use the microphone.';
+
+/* Shown one after another while you breathe. */
+const POSTURE = ['Stand up straight, or sit tall', 'Roll your shoulders back', 'Open up your ribs', 'Let your loud, clear voice come through with confidence!'];
 
 async function startSession() {
   if (session || !SR) return;
@@ -427,6 +447,7 @@ async function startSession() {
     <p class="q small">${esc(s ? s.title : me.q.text)}</p>
     <div class="dial"><i class="breath" aria-hidden="true" style="--cycle:${breathHalf(setup.wait) * 2}s"><i class="water">${waveSvg('w1')}${waveSvg('w2')}</i></i><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="bg" cx="100" cy="100" r="90"/><circle class="fg" id="ring" cx="100" cy="100" r="90" pathLength="100"/></svg>
       <div><b id="time" role="timer"></b><span id="state" aria-live="polite">Breathe in</span></div></div>
+    <ul class="posture" id="posture">${POSTURE.map((x) => `<li>${x}</li>`).join('')}</ul>
     <div class="level" aria-hidden="true">${'<i></i>'.repeat(24)}</div>
     <div class="row center" id="recBtns"><button class="btn" data-act="cancel">Cancel</button></div>
     <p class="warn center" id="recMsg" role="alert" hidden></p>
@@ -441,6 +462,8 @@ async function startSession() {
     $('#time').textContent = left;
     const cue = left === 1 ? 'Ready' : Math.floor((setup.wait - left) / breathHalf(setup.wait)) % 2 ? 'Breathe out' : 'Breathe in';
     if ($('#state').textContent !== cue) $('#state').textContent = cue;
+    const at = Math.min(POSTURE.length - 1, Math.floor(((setup.wait - left) / setup.wait) * POSTURE.length));
+    $$('#posture li').forEach((li, i) => { li.className = setup.wait < 8 || i === at ? 'now' : i < at ? 'did' : ''; });
     $('#ring').style.strokeDasharray = `${(left / setup.wait) * 100} 100`;
     if (left === 1) listen(me); // warm up recognition so the first word is not lost
     if (left <= 0) return beginRecording(me);
@@ -465,7 +488,7 @@ function beginRecording(me) {
     } catch { me.recorder = null; }
   }
   $('.recording').classList.remove('counting');
-  $('.breath').remove();
+  $('.breath').remove(); $('#posture').remove();
   $('.steps').outerHTML = stepBar(3);
   $('.recording').classList.add('on');
   $('#state').textContent = 'Recording';
@@ -632,7 +655,7 @@ function renderScorecard(id, editText = false) {
   if (!a) return go('progress');
   current = id;
   if (a.kind === 'ceo') return renderCeoScorecard(a, editText);
-  const m = metrics(a), o = m.opening, [vText, vCls] = VERDICT[o.verdict];
+  const m = metrics(a), g = gradeOf(a, m), o = m.opening, [vText, vCls] = VERDICT[o.verdict];
   const series = seriesFor(a.storyId || '?').filter((x) => x.date < a.date && x.kind !== 'ceo');
   const prev = series.length ? metrics(series[series.length - 1]) : null;
   const delta = (now, was, unit) => {
@@ -645,7 +668,8 @@ function renderScorecard(id, editText = false) {
   const url = audioUrls.get(id);
   main.innerHTML = `${id === fresh ? stepBar(4) : ''}<div class="head"><div><p class="crumb">Scorecard · ${esc(fullDate(a.date))}${a.sample ? ' · Sample' : ''}</p><h1>${esc(a.title || a.question)}</h1></div>
       <div class="row"><button class="btn primary" data-act="copy">Copy for Claude</button><button class="btn" data-act="again">Practice again</button></div></div>
-    ${summaryCard(coachSummary(m))}
+    ${summaryCard(coachSummary(m, g))}
+    ${report(a, g)}
     <h2 class="part">The numbers</h2>
     <section class="kpis">
       <div class="kpi"><span>Total time</span><b>${clock(m.durationSec)}</b>${track(m.durationSec)}<em class="${time[1]}">${time[0]}</em><small>How long you talked. Interviewers follow answers under 1:30 more easily.</small></div>
@@ -653,10 +677,11 @@ function renderScorecard(id, editText = false) {
       <div class="kpi"><span>Filler words per minute</span><b>${m.fillersPerMin.toFixed(1)}</b><p>${breakdown(m.fillers)}</p><small>Words like “um” that fill space. Fewer sounds more confident.</small>${prev ? delta(m.fillersPerMin, prev.fillersPerMin, '') : ''}</div>
       <div class="kpi"><span>Hedge words</span><b>${m.hedgeCount}</b><p>${breakdown(m.hedges)}</p><small>Phrases like “I think” that make your point sound less sure.</small>${prev ? delta(m.hedgeCount, prev.hedgeCount, '') : ''}</div>
     </section>
-    <section class="card opening"><div><h2>Does your first sentence state the main point?</h2><span class="verdict ${vCls}">${vText}</span></div>
+    ${g.score !== null ? '' : `<section class="card opening"><div><h2>Does your first sentence state the main point?</h2><span class="verdict ${vCls}">${vText}</span></div>
       <blockquote>${esc(o.sentence)}</blockquote>
       <ul>${o.good.map((x) => `<li class="plus">${esc(x)}</li>`).join('')}${o.bad.map((x) => `<li class="minus">${esc(x)}</li>`).join('')}</ul>
-      <p class="fine">This is a rule-based estimate. Use Copy for Claude for a real read of your opening.</p></section>
+      <p class="fine">This is a rule-based estimate. Use Copy for Claude for a real read of your opening.</p></section>`}
+    ${selfCheck(url)}
     <section class="card"><div class="head tight"><h2>Transcript</h2>
         <div class="legend"><span><mark class="hl filler">um</mark> filler</span><span><mark class="hl hedge">maybe</mark> hedge</span>
         ${editText ? '' : '<button class="btn" data-act="edit-text">Edit transcript</button>'}</div></div>
@@ -671,10 +696,38 @@ function renderScorecard(id, editText = false) {
   if (editText) $('#fixText').focus();
 }
 
+/* ---------- Graded report ---------- */
+const gradeWord = (n) => (n >= 85 ? 'Strong answer' : n >= 65 ? 'Getting strong' : n >= 45 ? 'Good start' : 'Lots of room to grow');
+const quoteList = (list) => list.map((x) => `<q>${esc(x)}</q>`).join('');
+function skillRow(r, open) {
+  return `<details class="skill ${r.level}" ${open ? 'open' : ''}><summary><span class="sk-name">${r.name}</span><span class="sk-level">${r.label}</span><span class="sk-pts"><b>${r.points}</b> of ${r.max}</span>
+      <span class="sk-bar" aria-hidden="true"><i style="width:${(r.points / r.max) * 100}%"></i></span><span class="sk-say">${esc(r.say)}</span></summary>
+    <div class="sk-body"><div class="proof"><h3>The evidence</h3>
+        ${r.found.length ? `<dl>${r.found.map(([k, qs, plain, tone]) => `<dt>${k}</dt><dd class="${tone || ''}">${qs ? quoteList(qs) : plain.map((x) => `<span>${esc(x)}</span>`).join('')}</dd>`).join('')}</dl>` : r.missing.length ? '' : '<p>Nothing to fix was found in your words.</p>'}
+        ${r.missing.length ? `<ul class="miss">${r.missing.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        ${r.rewrite ? `<div class="swap"><p><b>You said</b><q>${esc(r.rewrite.from)}</q></p><p><b>Stronger</b><q>${esc(r.rewrite.to)}</q></p></div>` : ''}</div>
+      <div class="teach"><h3>Why it matters</h3><p>${r.why}</p><h3>How to do it</h3><ol>${r.how.map((x) => `<li>${x}</li>`).join('')}</ol>
+        <h3>An example</h3><div class="swap"><p><b>Weaker</b><q>${r.weak}</q></p><p><b>Stronger</b><q>${r.strong}</q></p></div>
+        ${r.from ? `<p class="fine">Based on advice from ${r.from}.</p>` : ''}</div></div></details>`;
+}
+function report(a, g) {
+  if (g.score === null) return `<section class="card ungraded"><h2>No grade for this one</h2><p>${g.kind === 'asking' ? 'This question is about what you ask them, so there is no answer to grade. Your timing and delivery are below.' : `There are too few words to grade fairly. Say at least ${K.MIN_WORDS} words, which takes about 15 seconds.`}</p></section>`;
+  const before = db.attempts.filter((x) => x.date < a.date && (x.kind === 'ceo') === (a.kind === 'ceo') && (a.storyId ? x.storyId === a.storyId : !x.storyId && x.question === a.question)).pop();
+  const was = before ? gradeOf(before).score : null, d = was === null ? null : g.score - was;
+  const worst = [...g.rows].filter((r) => r.level !== 'strong').sort((x, y) => y.max - y.points - (x.max - x.points)).slice(0, 1);
+  return `<section class="report"><div class="score"><p class="big"><b>${g.score}</b> out of 100</p><div><h2>${gradeWord(g.score)}</h2><p>${d === null ? 'This is your first graded try at this one.' : d === 0 ? 'The same score as your last try.' : `${plural(Math.abs(d), 'point')} ${d > 0 ? 'higher' : 'lower'} than your last try.`} Open any skill to see what you said, why it matters and how to improve it.</p></div></div>
+    ${g.rows.map((r) => skillRow(r, worst.includes(r))).join('')}
+    <p class="fine">This grade is a rule-based estimate. It looks for words and patterns, so it can miss a good point or count a weak one. It does not check whether your answer is true or right. Use Copy for Claude for a deeper read.</p></section>`;
+}
+function selfCheck(url) {
+  return `<section class="card selfcheck"><h2>What this app cannot hear or see</h2><p>${url ? 'Play your recording below and check these yourself, or ask a friend to watch you.' : 'Ask a friend to watch you, or film yourself, and check these.'}</p>
+    <ul><li><b>Your sentence endings.</b> Does your voice go up as if you were asking a question? Let it drop at the end.</li><li><b>Your volume.</b> Do you get quieter when you give your opinion? Say that part a little louder.</li><li><b>Your posture.</b> Shoulders back, hands where people can see them.</li><li><b>Your hands.</b> Fidgeting with hair, nails or a ring looks nervous. Use slow, clear gestures.</li><li><b>Your eyes.</b> Finish one full thought with one person before you look away.</li><li><b>Your warmth.</b> A real smile or a slow nod tells people you are on their side.</li></ul></section>`;
+}
+
 /* ---------- Plain-English summary ---------- */
 const joinList = (x) => (x.length < 3 ? x.join(' and ') : `${x.slice(0, -1).join(', ')} and ${x[x.length - 1]}`);
-function summaryCard({ good, fix }) {
-  const head = !fix.length ? 'That was a strong answer.' : fix.length === 1 ? 'Good answer, with one thing to polish.' : good.length ? 'A solid start. Work on one thing at a time.' : 'Good that you practiced. Here is where to begin.';
+function summaryCard({ good, fix, score = null }) {
+  const head = score !== null && score < 45 ? 'Good that you practiced. Here is where to begin.' : !fix.length ? 'That was a strong answer.' : fix.length === 1 ? 'Good answer, with one thing to polish.' : good.length ? 'A solid start. Work on one thing at a time.' : 'Good that you practiced. Here is where to begin.';
   return `<section class="card summary"><h2>${head}</h2>
     ${good.length ? `<p>You ${joinList(good.slice(0, 4))}.</p>` : ''}
     ${fix.length ? `<p class="first"><b>Work on this first:</b> ${esc(fix[0])}</p>${fix.length > 1 ? `<p>After that:</p><ul>${fix.slice(1, 3).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}` : '<p class="first">Try it once more from memory, or pick a harder question.</p>'}</section>`;
@@ -693,22 +746,34 @@ function delivery(m) {
   if (m.hedgeCount >= 3) late.push(`Sound more certain. You used ${m.hedgeCount} softeners such as “I think”.`);
   return { good, first, late };
 }
-function coachSummary(m) {
+/* Biggest point losses come first. */
+function gradedSummary(m, g, extra = []) {
+  const { first } = delivery(m), lost = g.rows.filter((r) => r.level !== 'strong' && !(first.length && r.id === 'clear')).sort((a, b) => b.max - b.points - (a.max - a.points));
+  return { score: g.score, good: g.rows.filter((r) => r.level === 'strong' && !(r.id === 'clear' && m.durationSec < 20)).sort((a, b) => b.max - a.max).map((r) => r.won), fix: [...first, ...extra, ...lost.map((r) => `${r.say} ${r.fix}`)] };
+}
+function coachSummary(m, g) {
+  if (g.score !== null) return gradedSummary(m, g);
   const { good, first, late } = delivery(m);
   if (m.opening.verdict === 'yes') good.unshift('opened with your main point');
   else first.push('Start with your main point. Your first sentence should say what you did or what changed.');
   return { good, fix: [...first, ...late] };
 }
-function ceoSummary(m, c) {
+function ceoSummary(m, c, g) {
   const { good, first, late } = delivery(m), miss = c.structured.missing;
   const parts = { situation: 'the situation', now: 'what the business has now', impact: 'the impact in money, time or customers', tradeoff: 'what you are saying no to', goal: 'the bigger goal' };
-  if (miss.length) first.push(`Add what was missing: ${joinList(miss.map((k) => parts[k]))}.`); else good.unshift('covered the whole checklist');
+  const add = miss.length ? [`Add what was missing: ${joinList(miss.map((k) => parts[k]))}.`] : [];
+  if (g.score !== null) return gradedSummary(m, g, add);
+  first.push(...add); if (!add.length) good.unshift('covered the whole checklist');
   if (c.hasPauses && c.good) good.push(`used ${plural(c.good, 'deliberate pause')}`);
   if (c.dead) late.push(`Shorten the long silences. ${c.dead === 1 ? 'One was' : `${c.dead} were`} over 3 seconds.`);
   else if (c.hasPauses && !c.good) late.push('Pause for one second after a key point.');
   return { good, fix: [...first, ...late] };
 }
 
+function gradeLines(a) {
+  const g = gradeOf(a);
+  return g.score === null ? '' : `\nRULE-BASED GRADE: ${g.score}/100 (from word patterns, so correct it if you disagree)\n${g.rows.map((r) => `- ${r.name} ${r.points}/${r.max}: ${r.say}`).join('\n')}\n`;
+}
 function claudePrompt(a) {
   if (a.kind === 'ceo') return ceoPrompt(a);
   const m = metrics(a), s = storyById(a.storyId);
@@ -722,7 +787,7 @@ DELIVERY NUMBERS
 - Pace: ${m.wpm} words per minute
 - Filler words: ${m.fillersPerMin.toFixed(1)} per minute (${line(m.fillers)})
 - Hedge words: ${m.hedgeCount} (${line(m.hedges)})
-
+${gradeLines(a)}
 TRANSCRIPT
 (Made by browser speech recognition: punctuation may be missing, some words may be wrong, and "um" or "uh" may be left out. Line breaks are usually pauses.)
 """
@@ -775,7 +840,7 @@ function renderProgress() {
     return;
   }
   if (!opts.has(progressKey)) progressKey = opts.keys().next().value;
-  const list = seriesFor(progressKey), rows = list.map((a) => ({ a, m: metrics(a) }));
+  const list = seriesFor(progressKey), rows = list.map((a) => { const m = metrics(a); return { a, m, g: gradeOf(a, m) }; });
   const first = rows[0].m, last = rows[rows.length - 1].m, diff = Math.round((last.fillersPerMin - first.fillersPerMin) * 10) / 10;
   const summary = rows.length < 2 ? 'One attempt so far. Record another to see a trend.'
     : diff === 0 ? `Filler words are unchanged since your first attempt, at ${last.fillersPerMin.toFixed(1)} per minute.`
@@ -784,14 +849,17 @@ function renderProgress() {
   main.innerHTML = `${Guides.html('progress')}<div class="head"><div><p class="sub">${summary}</p></div>
       ${progressKey !== RANDOM && progressKey !== CEO_ALL && !progressKey.startsWith('q:') && !storyById(progressKey) ? '' : '<button class="btn primary" data-act="practice-this">Practice this</button>'}</div>
     <label class="field pick"><span>Show</span><select id="pickProgress">${[...opts].map(([k, t]) => `<option value="${esc(k)}" ${k === progressKey ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    ${rows.some((r) => r.g.score !== null) ? '<figure class="card"><figcaption>Overall grade<small>Out of 100, higher is better</small></figcaption><div class="chart" id="c0"></div></figure>' : ''}
     <div class="charts"><figure class="card"><figcaption>Filler words per minute<small>Lower is better</small></figcaption><div class="chart" id="c1"></div></figure>
       <figure class="card"><figcaption>Duration<small>Minutes and seconds</small></figcaption><div class="chart" id="c2"></div></figure></div>
     ${ceoProgress(rows)}
-    <section class="card"><h2>Attempts</h2><div class="scroll"><table><thead><tr><th>Date</th>${mixed ? '<th>Practiced</th>' : ''}<th class="n">Time</th><th class="n">WPM</th><th class="n">Fillers/min</th><th class="n">Hedges</th><th>Point first</th><th><span class="sr">Open</span></th></tr></thead>
-      <tbody>${[...rows].reverse().map(({ a, m }) => `<tr><td>${esc(fullDate(a.date))}${a.kind === 'ceo' ? ' <span class="sample">CEO</span>' : ''}${a.sample ? ' <span class="sample">Sample</span>' : ''}</td>${mixed ? `<td class="wrap">${esc(a.question || a.title)}</td>` : ''}<td class="n">${clock(m.durationSec)}${m.durationSec > A.LIMIT_SEC ? ' <span class="overtag">over</span>' : ''}</td><td class="n">${m.wpm}</td><td class="n">${m.fillersPerMin.toFixed(1)}</td><td class="n">${m.hedgeCount}</td><td>${VERDICT[m.opening.verdict][0]}</td><td class="n"><button class="btn sm" data-act="open-attempt" data-id="${esc(a.id)}" aria-label="Open attempt from ${esc(fullDate(a.date))}">Open</button></td></tr>`).join('')}</tbody></table></div></section>`;
+    <section class="card"><h2>Attempts</h2><div class="scroll"><table><thead><tr><th>Date</th>${mixed ? '<th>Practiced</th>' : ''}<th class="n">Grade</th><th class="n">Time</th><th class="n">WPM</th><th class="n">Fillers/min</th><th class="n">Hedges</th><th>Point first</th><th><span class="sr">Open</span></th></tr></thead>
+      <tbody>${[...rows].reverse().map(({ a, m, g }) => `<tr><td>${esc(fullDate(a.date))}${a.kind === 'ceo' ? ' <span class="sample">CEO</span>' : ''}${a.sample ? ' <span class="sample">Sample</span>' : ''}</td>${mixed ? `<td class="wrap">${esc(a.question || a.title)}</td>` : ''}<td class="n"><b>${g.score ?? '–'}</b></td><td class="n">${clock(m.durationSec)}${m.durationSec > A.LIMIT_SEC ? ' <span class="overtag">over</span>' : ''}</td><td class="n">${m.wpm}</td><td class="n">${m.fillersPerMin.toFixed(1)}</td><td class="n">${m.hedgeCount}</td><td>${g.rows.length ? { strong: 'Yes', mid: 'Partly', work: 'Not yet' }[g.rows[0].level] : VERDICT[m.opening.verdict][0]}</td><td class="n"><button class="btn sm" data-act="open-attempt" data-id="${esc(a.id)}" aria-label="Open attempt from ${esc(fullDate(a.date))}">Open</button></td></tr>`).join('')}</tbody></table></div></section>`;
   drawCharts(rows);
 }
 function drawCharts(rows) {
+  const graded = rows.filter((r) => r.g.score !== null), whole = (v) => String(Math.round(v));
+  if ($('#c0')) lineChart($('#c0'), graded.map((r) => ({ date: r.a.date, y: r.g.score })), { name: 'overall grade', fmt: whole, end: whole, steps: [25], cap: 100, unit: ' out of 100' });
   lineChart($('#c1'), rows.map(({ a, m }) => ({ date: a.date, y: m.fillersPerMin })), { name: 'fillers per minute', fmt: (v) => String(Math.round(v * 10) / 10), end: (v) => v.toFixed(1), steps: [1, 2, 5, 10, 20, 50] });
   lineChart($('#c2'), rows.map(({ a, m }) => ({ date: a.date, y: m.durationSec })), { name: 'duration', fmt: clock, end: clock, steps: [15, 30, 60, 120, 300, 600], ref: { y: A.LIMIT_SEC, label: '1:30 limit' } });
   drawCeoCharts(rows);
@@ -898,7 +966,7 @@ function structuredRows(st) {
 const PAUSE_TEXT = { good: 'deliberate pause', long: 'long pause', dead: 'dead air' };
 
 function renderCeoScorecard(a, editText) {
-  const m = metrics(a), c = C.analyze(a), st = c.structured, url = audioUrls.get(a.id);
+  const m = metrics(a), c = C.analyze(a), g = K.grade(a, m, c), st = c.structured, url = audioUrls.get(a.id);
   const before = db.attempts.filter((x) => x.kind === 'ceo' && x.date < a.date && (a.storyId ? x.storyId === a.storyId : !x.storyId && x.question === a.question)).pop();
   const diff = before ? st.score - C.analyze(before).structured.score : null;
   const filledAt = new Set(c.filled.map((f) => f.start));
@@ -907,7 +975,8 @@ function renderCeoScorecard(a, editText) {
   const none = '<b class="na">–</b><small>No pause data. The microphone level could not be read.</small>';
   main.innerHTML = `${a.id === fresh ? stepBar(4) : ''}<div class="head"><div><p class="crumb">CEO Mode scorecard · ${esc(fullDate(a.date))}${a.sample ? ' · Sample' : ''}</p><h1>${esc(a.title || a.question)}</h1></div>
       <div class="row"><button class="btn primary" data-act="copy">Copy for Claude</button><button class="btn" data-act="again">Try again</button></div></div>
-    ${summaryCard(ceoSummary(m, c))}
+    ${summaryCard(ceoSummary(m, c, g))}
+    ${report(a, g)}
     <h2 class="part">The numbers</h2>
     <p class="estline">${ESTIMATE} Every score on this page comes from word lists and microphone levels, not from an understanding of your answer.</p>
     <section class="kpis">
@@ -925,6 +994,7 @@ function renderCeoScorecard(a, editText) {
       ${mixBar(c.mix)}
       <div class="levels">${c.mix.levels.map((l) => `<div><p><i class="key ${l.id}"></i><b>${LEVEL[l.id].name}</b> ${l.pct}%</p><p class="fine">${LEVEL[l.id].what}</p><p>${l.phrases.length ? quoted(l.phrases) : '<span class="muted">Not found</span>'}</p></div>`).join('')}</div>
       <p class="advice">${esc(levelAdvice(c.mix))}</p></section>
+    ${selfCheck(url)}
     <section class="card"><div class="head tight"><h2>Transcript</h2><div class="legend"><span><mark class="hl filler">um</mark> filler</span><span><mark class="hl filler filled">um</mark> in place of a pause</span><span><mark class="hl hedge">maybe</mark> hedge</span>
         ${editText ? '' : '<button class="btn" data-act="edit-text">Edit transcript</button>'}</div></div>
       ${url ? `<audio controls src="${url}"></audio>` : ''}
@@ -954,7 +1024,7 @@ RULE-BASED ESTIMATES (from word lists and microphone levels, so correct them if 
 ${c.hasPauses ? `- Chunks of 8-20 words: ${c.ideal} of ${c.chunks}\n` : ''}- Structured thinking: ${c.structured.score}/100 (${c.structured.rows.map((r) => `${r.name} ${r.points}/25`).join(', ')})
 - Level of language: ${c.mix.total ? c.mix.levels.map((l) => `${LEVEL[l.id].name} ${l.pct}%`).join(', ') : 'no level words found'}
 - Not found: ${missing.join(' ') || 'nothing, all five checklist items were there'}
-
+${gradeLines(a)}
 TRANSCRIPT
 (Made by browser speech recognition: punctuation may be missing, words may be wrong, and "um" or "uh" may be left out. [1.2s] marks a pause; positions are approximate.)
 """
@@ -1142,7 +1212,7 @@ window.addEventListener('beforeunload', (e) => { if (session || ($('#editor').op
 let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => $('#c1') && drawCharts(seriesFor(progressKey).map((a) => ({ a, m: metrics(a) }))), 120);
+  resizeTimer = setTimeout(() => $('#c1') && drawCharts(seriesFor(progressKey).map((a) => ({ a, m: metrics(a), g: gradeOf(a) }))), 120);
 });
 
 const waveLabel = () => { $('#waveBtn').textContent = document.body.classList.contains('still') ? 'Turn on wave animation' : 'Turn off wave animation'; };

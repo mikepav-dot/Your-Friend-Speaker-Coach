@@ -1,4 +1,4 @@
-<img src="logo.svg" alt="Speech bubble logo with a sunrise over the sea" width="96">
+<img src="logo.svg" alt="Logo: a friendly coach with a microphone inside a round speech bubble" width="120">
 
 # Your Friend, Speaker Coach
 
@@ -33,6 +33,8 @@ The first visit asks for a first name, which can be skipped, so the app can gree
 - While you record, your browser sends audio to its own speech service (Google for Chrome, Microsoft for Edge) to make the transcript. Audio recordings are not saved.
 - Clearing your browsing data deletes everything, so use **More > Download a backup**.
 
+- The share and feedback buttons send nothing by themselves. They copy text, or open LinkedIn, your email or GitHub, where you decide what to send.
+
 ## Good to know
 
 - All scores are rule-based estimates, not a judgment of your answer. **Copy for Claude** prepares a prompt you can paste into an AI assistant for deeper feedback.
@@ -53,6 +55,7 @@ Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web
 | `companies.js` | The company profiles and the pages that show them |
 | `name.js` | The first-name box, its word filter and where the name is kept |
 | `meet.js` | Get Interviews: the ideas, the messages and the page that shows them |
+| `share.js` | The share buttons and the feedback box |
 | `guides.js` | The section hosts: what they say and how they are drawn |
 | `app.js` | Screens, recording and storage |
 

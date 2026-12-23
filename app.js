@@ -144,7 +144,7 @@ function renderHome() {
     <section class="card also"><div><h2>Struggling to get interviews?</h2><p>Create your own opportunities. See ${Meet.total} ways to meet people, and get help writing a message people want to answer.</p></div><button class="btn" data-act="go-meet">Start meeting people</button></section>
     <section class="card also"><div><h2>Have a resume?</h2><p>Upload the PDF and get questions about your own jobs, projects and numbers.</p></div><button class="btn" data-act="go-resume">${db.resume ? 'Open your resume questions' : 'Upload your resume'}</button></section>
     <section class="card also"><div><h2>Not sure where to apply?</h2><p>Read short, plain-English profiles of ${COMPANIES.length} accounting, consulting and finance firms.</p></div><button class="btn" data-act="go-companies">Explore companies</button></section>
-    <section class="card also"><div><h2>Only have a minute?</h2><p>Flip through ${CARDS.length} flashcards on speaking, listening and leading.</p></div><button class="btn" data-act="go-cards">Open the flashcards</button></section>`;
+    <section class="card also"><div><h2>Only have a minute?</h2><p>Flip through ${CARDS.length} flashcards on speaking, listening and leading.</p></div><button class="btn" data-act="go-cards">Open the flashcards</button></section>${Share.html()}`;
 }
 
 /* ---------- Resume ---------- */
@@ -1165,7 +1165,7 @@ const actions = {
     if (!(await ask({ title: 'Remove all pasted questions?', body: 'Your attempts stay in Progress.', ok: 'Remove questions' }))) return;
     db.questions = db.questions.filter((q) => q.source !== 'claude'); save(); renderResume();
   },
-  ...Firms.actions, ...Name.actions, ...Meet.actions, 'go-meet': () => go('meet'), 'go-companies': () => go('companies'),
+  ...Firms.actions, ...Name.actions, ...Meet.actions, ...Share.actions, 'go-meet': () => go('meet'), 'go-companies': () => go('companies'),
   ...Deck.actions, 'go-cards': () => go('cards'),
   waves() { const off = document.body.classList.toggle('still'); try { localStorage.setItem('speaker-coach-still', off ? '1' : ''); } catch { /* only a preference */ } waveLabel(); },
   export: exportData,

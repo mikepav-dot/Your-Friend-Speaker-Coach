@@ -10,7 +10,7 @@ Practice interview answers out loud and get a clear scorecard on your timing, pa
 
 ## What it does
 
-Each section has a friendly host who explains, in three short steps, what to do there.
+The first visit asks for a first name, which can be skipped, so the app can greet people by name. Each section has a friendly host who explains, in three short steps, what to do there.
 
 - **Stories:** write real experiences once as Situation, Action and Result, and note which questions each can answer. Shows speaking time and warns you past 90 seconds.
 - **Coach:** pick from 85 interview questions in seven categories, take a guided breath, record, and see a live transcript.
@@ -28,7 +28,7 @@ Each section has a friendly host who explains, in three short steps, what to do 
 
 ## Privacy
 
-- Stories, resume text, transcripts and scores are saved only in your own browser. The app has no server and no tracking.
+- Your first name (if you give one), stories, resume text, transcripts and scores are saved only in your own browser. The app has no server and no tracking.
 - While you record, your browser sends audio to its own speech service (Google for Chrome, Microsoft for Edge) to make the transcript. Audio recordings are not saved.
 - Clearing your browsing data deletes everything, so use **More > Download a backup**.
 
@@ -50,6 +50,7 @@ Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web
 | `resume.js` | Resume reading and question making |
 | `cards.js` | The flashcards and the page that shows them |
 | `companies.js` | The company profiles and the pages that show them |
+| `name.js` | The first-name box, its word filter and where the name is kept |
 | `guides.js` | The section hosts: what they say and how they are drawn |
 | `app.js` | Screens, recording and storage |
 

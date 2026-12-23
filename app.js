@@ -132,12 +132,12 @@ function renderHome() {
         <path fill="#8f573c" opacity=".5" d="M170 440l20-25h76l-8 25Z"/><path fill="#fffdf9" d="M168 437l20-25h76l-8 25Z"/><path stroke="#17658a" stroke-width="3" stroke-linecap="round" d="M193 417h28"/><path stroke="#9fb0ba" stroke-width="2" stroke-linecap="round" d="M190 422h64M186 427h66M182 432h50"/><path stroke="#9c2f45" stroke-width="4" stroke-linecap="round" d="M243 436l30-13"/><path stroke="#15222b" stroke-width="3" stroke-linecap="round" d="M239 437.500l3-1.300"/>
       </svg>
       <svg class="tide" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path class="t1" d="M0 46C150 4 300 4 450 40S780 88 930 46S1110 12 1200 30V120H0Z"/><path class="t2" d="M0 74C140 44 280 44 420 70S720 112 880 78S1100 48 1200 66V120H0Z"/><path class="t3" d="M0 98C160 76 320 80 480 96S800 118 960 98S1130 84 1200 92V120H0Z"/></svg>
-      <div class="hero-in"><h1>Say it out loud here first.</h1>
+      <div class="hero-in">${Name.get() ? `<p class="hero-hi">${t || n ? 'Welcome back' : 'Hi'}, ${esc(Name.get())}!</p>` : ''}<h1>Say it out loud here first.</h1>
         <p>Practice your interview answers with a calm, honest friend. Hit record, start talking, and find out what to fix before the real thing.</p>
         <button class="btn hero-go" data-act="go-coach">${t ? 'Record another answer' : 'Record your first answer'}</button></div></section>
     <section class="card welcome"><h2>Welcome</h2>
       <p>This free app helps you get ready for interviews and presentations. Save your stories, practice with real interview questions, and get a scorecard on your timing, pace and filler words.</p>
-      <ul><li><b>Your data stays with you.</b> Stories, resume text and scores are saved only in this browser. There is no account, and the maker of this app cannot see them. Clearing your browsing data deletes them, so download a backup from the More menu.</li>
+      <ul><li><b>Your data stays with you.</b> Your name, stories, resume text and scores are saved only in this browser. There is no account, and the maker of this app cannot see them. Clearing your browsing data deletes them, so download a backup from the More menu.</li>
         <li><b>Use Google Chrome or Microsoft Edge.</b> Recording works best there, on a computer. While you record, the browser sends your audio to its own speech service (Google or Microsoft) to make the transcript.</li></ul></section>
     <ol class="home">${steps.map((s, i) => `<li class="card ${i === next ? 'next' : ''}"><h2>${i + 1}. ${s.title}</h2><p>${s.text}</p><p class="done">${esc(s.done)}</p>
       <button class="btn ${i === next ? 'primary' : ''}" data-act="${s.act}">${s.label}</button></li>`).join('')}</ol>
@@ -730,7 +730,7 @@ function selfCheck(url) {
 const joinList = (x) => (x.length < 3 ? x.join(' and ') : `${x.slice(0, -1).join(', ')} and ${x[x.length - 1]}`);
 function summaryCard({ good, fix, score = null }) {
   const head = score !== null && score < 45 ? 'Good that you practiced. Here is where to begin.' : !fix.length ? 'That was a strong answer.' : fix.length === 1 ? 'Good answer, with one thing to polish.' : good.length ? 'A solid start. Work on one thing at a time.' : 'Good that you practiced. Here is where to begin.';
-  return `<section class="card summary"><h2>${head}</h2>
+  return `<section class="card summary"><h2>${Name.get() ? head.replace(/[.,]/, (mark) => `, ${esc(Name.get())}${mark}`) : head}</h2>
     ${good.length ? `<p>You ${joinList(good.slice(0, 4))}.</p>` : ''}
     ${fix.length ? `<p class="first"><b>Work on this first:</b> ${esc(fix[0])}</p>${fix.length > 1 ? `<p>After that:</p><ul>${fix.slice(1, 3).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}` : '<p class="first">Try it once more from memory, or pick a harder question.</p>'}</section>`;
 }
@@ -1161,7 +1161,7 @@ const actions = {
     if (!(await ask({ title: 'Remove all pasted questions?', body: 'Your attempts stay in Progress.', ok: 'Remove questions' }))) return;
     db.questions = db.questions.filter((q) => q.source !== 'claude'); save(); renderResume();
   },
-  ...Firms.actions, 'go-companies': () => go('companies'),
+  ...Firms.actions, ...Name.actions, 'go-companies': () => go('companies'),
   ...Deck.actions, 'go-cards': () => go('cards'),
   waves() { const off = document.body.classList.toggle('still'); try { localStorage.setItem('speaker-coach-still', off ? '1' : ''); } catch { /* only a preference */ } waveLabel(); },
   export: exportData,
@@ -1211,6 +1211,7 @@ window.addEventListener('hashchange', route);
 window.addEventListener('keydown', (e) => { if (view === 'cards' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !$('dialog[open]') && !$('#menu[open]')) Deck.key(e); });
 window.addEventListener('scroll', () => { if (view === 'companies' && $('#firms') && !Firms.isOpen()) firmScroll = scrollY; }, { passive: true });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-companies') { Firms.load(); if (view === 'companies') Firms.refresh(); } });
+window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-name') { Name.load(); if (!session) Name.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-cards') { Deck.load(); if (view === 'cards') Deck.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); if (!session && !$('dialog[open]') && !$('#fixText') && !$('#pasteQs')?.value) route(); } });
 window.addEventListener('beforeunload', (e) => { if (session || ($('#editor').open && editorState() !== editorStart)) e.preventDefault(); });
@@ -1226,3 +1227,4 @@ waveLabel();
 $('#fileNotice').hidden = location.protocol !== 'file:';
 load();
 route();
+Name.start();

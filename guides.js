@@ -103,8 +103,8 @@ const Guides = (() => {
     const g = GUIDES[id];
     return hidden.includes(id)
       ? `<section class="guide-bar" aria-label="${g.page}"><h1>${g.page}</h1><button class="guide-min" data-act="guide" data-id="${id}" aria-expanded="false">${draw(id)}<span>Ask ${g.name} how this works</span></button></section>`
-      : `<section class="guide" aria-label="How this page works">${TIDE}<div class="say"><h1>${g.page}</h1><h2>${g.head}</h2><p class="hi"><b>Hi, I’m ${g.name}. ${g.job}</b> ${g.lead}</p><ol>${g.steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol><p class="host-tip"><b>Tip:</b> ${g.tip}</p>
+      : `<section class="guide" aria-label="How this page works">${TIDE}<div class="say"><h1>${g.page}</h1><h2>${g.head}</h2><p class="hi"><b>Hi${Name.get() ? ` ${esc(Name.get())}` : ''}, I’m ${g.name}. ${g.job}</b> ${g.lead}</p><ol>${g.steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol><p class="host-tip"><b>Tip:</b> ${g.tip}</p>
         <button class="btn sm" data-act="guide" data-id="${id}" aria-expanded="true">Got it, hide this</button></div><div class="host">${draw(id, true)}</div></section>`;
   }
-  return { html: (id) => `<div id="guide">${inner(id)}</div>`, inner, toggle, bar: (id) => `<section class="guide-bar"><h1>${GUIDES[id].page}</h1></section>`, note: (id, text) => `<div class="guide-note">${draw(id)}<p>${text}</p></div>` };
+  return { face: draw, html: (id) => `<div id="guide">${inner(id)}</div>`, inner, toggle, bar: (id) => `<section class="guide-bar"><h1>${GUIDES[id].page}</h1></section>`, note: (id, text) => `<div class="guide-note">${draw(id)}<p>${text}</p></div>` };
 })();

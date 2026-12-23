@@ -84,10 +84,10 @@ const tagChip = (t) => `<span class="tag" data-i="${TAGS.indexOf(t)}">${esc(t)}<
 const lengthWarning = (sec) => `Runs ${plural(Math.max(1, Math.round(sec - A.LIMIT_SEC)), 'second')} over the 90-second limit. Cut about ${plural(Math.max(1, Math.ceil(((sec - A.LIMIT_SEC) / 60) * A.STORY_WPM)), 'word')}.`;
 
 /* ---------- Routing ---------- */
-const VIEWS = { home: renderHome, resume: renderResume, stories: renderStories, coach: renderCoach, ceo: renderCoach, progress: renderProgress, cards: () => { main.innerHTML = Deck.page(); } };
-let view = 'home';
+const VIEWS = { home: renderHome, resume: renderResume, stories: renderStories, coach: renderCoach, ceo: renderCoach, progress: renderProgress, cards: () => { main.innerHTML = Deck.page(); }, companies: () => { main.innerHTML = Firms.page(); } };
+let view = 'home', firmScroll = 0; // where you were in the list of companies
 function route() {
-  const next = location.hash.slice(1);
+  const next = location.hash.slice(1).split('/')[0], back = view === 'companies' && next === 'companies' && !$('#firms') && !Firms.isOpen();
   if (session && next !== session.kind) { location.hash = session.kind; toast('Finish or cancel this recording first.'); return; }
   if (session) return;
   view = VIEWS[next] ? next : 'home';
@@ -95,7 +95,8 @@ function route() {
   document.body.dataset.view = view;
   $$('#nav a').forEach((a) => (a.hash === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   VIEWS[view]();
-  window.scrollTo(0, 0);
+  document.title = view === 'companies' && Firms.isOpen() ? `${$('main h1').textContent} · Your Friend, Speaker Coach` : 'Your Friend, Speaker Coach';
+  window.scrollTo(0, back ? firmScroll : 0);
 }
 const go = (v) => (location.hash === '#' + v ? route() : (location.hash = v));
 
@@ -141,6 +142,7 @@ function renderHome() {
     <ol class="home">${steps.map((s, i) => `<li class="card ${i === next ? 'next' : ''}"><h2>${i + 1}. ${s.title}</h2><p>${s.text}</p><p class="done">${esc(s.done)}</p>
       <button class="btn ${i === next ? 'primary' : ''}" data-act="${s.act}">${s.label}</button></li>`).join('')}</ol>
     <section class="card also"><div><h2>Have a resume?</h2><p>Upload the PDF and get questions about your own jobs, projects and numbers.</p></div><button class="btn" data-act="go-resume">${db.resume ? 'Open your resume questions' : 'Upload your resume'}</button></section>
+    <section class="card also"><div><h2>Not sure where to apply?</h2><p>Read short, plain-English profiles of ${COMPANIES.length} accounting, consulting and finance firms.</p></div><button class="btn" data-act="go-companies">Explore companies</button></section>
     <section class="card also"><div><h2>Only have a minute?</h2><p>Flip through ${CARDS.length} flashcards on speaking, listening and leading.</p></div><button class="btn" data-act="go-cards">Open the flashcards</button></section>`;
 }
 
@@ -1159,6 +1161,7 @@ const actions = {
     if (!(await ask({ title: 'Remove all pasted questions?', body: 'Your attempts stay in Progress.', ok: 'Remove questions' }))) return;
     db.questions = db.questions.filter((q) => q.source !== 'claude'); save(); renderResume();
   },
+  ...Firms.actions, 'go-companies': () => go('companies'),
   ...Deck.actions, 'go-cards': () => go('cards'),
   waves() { const off = document.body.classList.toggle('still'); try { localStorage.setItem('speaker-coach-still', off ? '1' : ''); } catch { /* only a preference */ } waveLabel(); },
   export: exportData,
@@ -1206,6 +1209,8 @@ $('#nav').addEventListener('click', (e) => {
 });
 window.addEventListener('hashchange', route);
 window.addEventListener('keydown', (e) => { if (view === 'cards' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !$('dialog[open]') && !$('#menu[open]')) Deck.key(e); });
+window.addEventListener('scroll', () => { if (view === 'companies' && $('#firms') && !Firms.isOpen()) firmScroll = scrollY; }, { passive: true });
+window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-companies') { Firms.load(); if (view === 'companies') Firms.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-cards') { Deck.load(); if (view === 'cards') Deck.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); if (!session && !$('dialog[open]') && !$('#fixText') && !$('#pasteQs')?.value) route(); } });
 window.addEventListener('beforeunload', (e) => { if (session || ($('#editor').open && editorState() !== editorStart)) e.preventDefault(); });

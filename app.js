@@ -324,7 +324,7 @@ function submitEditor() {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const setups = {
   coach: { mode: 'question', storyId: '', q: null, wait: 8, step: 'pick', cat: '' },
-  ceo: { mode: 'question', storyId: '', q: null, wait: 8, step: 'pick', ticked: new Set(), focus: [] },
+  ceo: { mode: 'question', storyId: '', q: null, wait: 8, step: 'pick', cat: '', ticked: new Set(), focus: [] },
 };
 const cur = () => setups[view] || setups.coach;
 let session = null;          // live countdown or recording
@@ -335,8 +335,8 @@ const SOURCE = { resume: 'From my resume', claude: 'From Claude' };
 const asQuestion = (q) => ({ tag: SOURCE[q.source], text: q.text });
 const myQuestions = (source) => db.questions.filter((q) => q.source === source).map(asQuestion);
 function questionPool() {
-  if (view === 'ceo') return CEO_PROMPTS;
-  const cat = setups.coach.cat;
+  const { cat } = cur();
+  if (view === 'ceo') return CEO_PROMPTS.filter((q) => !cat || q.cat === cat);
   return [...QUESTIONS, ...myQuestions('resume'), ...myQuestions('claude')].filter((q) => !cat || q.tag === cat);
 }
 const findQuestion = (text, tag = '') => [...QUESTIONS, ...db.questions.map(asQuestion), ...CEO_PROMPTS].find((q) => q.text === text) || { tag, text };
@@ -389,16 +389,16 @@ function prepGuide() {
 }
 function pickStep(setup, ceo) {
   const isStory = setup.mode === 'story', pool = questionPool();
-  const cats = ['', ...CATEGORIES, ...['resume', 'claude'].filter((s) => db.questions.some((q) => q.source === s)).map((s) => SOURCE[s])];
+  const cats = ceo ? ['', ...Object.keys(CEO_TOPICS)] : ['', ...CATEGORIES, ...['resume', 'claude'].filter((s) => db.questions.some((q) => q.source === s)).map((s) => SOURCE[s])];
   return `<section class="stage">
       <div class="seg" role="group" aria-label="What to practice">
         <button data-act="mode" data-mode="question" aria-pressed="${!isStory}">${ceo ? 'Executive prompt' : 'Interview question'}</button>
         <button data-act="mode" data-mode="story" aria-pressed="${isStory}" ${db.stories.length ? '' : 'disabled title="Add a story first"'}>Saved story</button></div>
       ${isStory ? `<label class="field"><span>Story</span><select id="pickStory">${db.stories.map((x) => `<option value="${esc(x.id)}" ${x.id === setup.storyId ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
         <div class="row center"><button class="btn primary big" data-act="to-ready">Use this story</button></div>`
-      : `${ceo ? '' : `<div class="chips center" role="group" aria-label="Filter by category">${cats.map((c) => `<button class="chip" data-act="pick-cat" data-cat="${esc(c)}" aria-pressed="${setup.cat === c}">${esc(c || 'All')}</button>`).join('')}</div>`}
+      : `<div class="chips center" role="group" aria-label="Filter by ${ceo ? 'topic' : 'category'}">${cats.map((c) => `<button class="chip" data-act="pick-cat" data-cat="${esc(c)}" aria-pressed="${setup.cat === c}">${esc(c || 'All')}</button>`).join('')}</div>
         <div class="pickbar"><p>${plural(pool.length, ceo ? 'prompt' : 'question')}. Choose one, or let us pick.</p><button class="btn primary" data-act="shuffle">Pick one at random</button></div>
-        <ul class="qlist">${pool.map((q, i) => `<li><button data-act="pick-q" data-i="${i}"><span>${esc(q.text)}</span>${!ceo && !setup.cat ? `<small>${esc(q.tag)}</small>` : ''}</button></li>`).join('')}</ul>`}
+        <ul class="qlist">${pool.map((q, i) => `<li><button data-act="pick-q" data-i="${i}"><span>${esc(q.text)}</span>${setup.cat ? '' : `<small>${esc(q.cat || q.tag)}</small>`}</button></li>`).join('')}</ul>`}
     </section>`;
 }
 function readyStep(setup, ceo) {
@@ -407,7 +407,7 @@ function readyStep(setup, ceo) {
       ${isStory ? `<div class="prompt"><p class="q">${esc(s.title)}</p><div class="tags center">${s.tags.map(tagChip).join('')}</div></div>${notes(s)}`
       : `<div class="prompt"><p class="q">${esc(setup.q.text)}</p>${ceo || !setup.q.tag ? '' : `<div class="tags center">${tagChip(setup.q.tag)}</div>`}</div>
         ${helperNotes(setup.q)}`}
-      ${ceo ? Guides.note('ceo', isStory ? 'Tell me this story as if I run the company and have 90 seconds.' : 'Think of one <b>real project of your own</b>, and answer as if I am asking about that one.') + outline('ceo') + checklist() : outline(K.questionKind(isStory ? { storyId: s.id } : { question: setup.q.text })) + '<ul class="tips"><li>Aim for under 90 seconds.</li><li>When you need to think, pause. Silence beats “um”.</li></ul>'}
+      ${ceo ? Guides.note('ceo', isStory ? 'Tell me this story as if I run the company and have 90 seconds.' : `Think of one <b>real project of your own</b>, and answer as if I am asking about that one.${setup.q.cat ? ` Try ${CEO_TOPICS[setup.q.cat].think}.` : ''}`) + outline('ceo') + checklist() : outline(K.questionKind(isStory ? { storyId: s.id } : { question: setup.q.text })) + '<ul class="tips"><li>Aim for under 90 seconds.</li><li>When you need to think, pause. Silence beats “um”.</li></ul>'}
       <div class="go"><button class="btn" data-act="to-pick">Back</button>${isStory ? '' : `<button class="btn" data-act="shuffle">${ceo ? 'Another prompt' : 'Another question'}</button>`}
         <label class="inline">Breathe first for <select id="pickWait">${[[3, '3 seconds'], [8, '8 seconds'], [16, '16 seconds'], [32, '32 seconds']].map(([n, t]) => `<option value="${n}" ${setup.wait === n ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <button class="btn primary big" data-act="start" ${SR ? '' : 'disabled'}><i class="dot"></i>Start recording</button></div>
@@ -1144,7 +1144,7 @@ const actions = {
   guide: (b) => { const id = b.dataset.id; Guides.toggle(id); $('#guide').innerHTML = Guides.inner(id); $('#guide [data-act=guide]').focus({ preventScroll: true }); },
   'go-stories': () => go('stories'), 'go-progress': () => go('progress'), 'go-resume': () => go('resume'),
   'home-add': () => { go('stories'); openEditor(); },
-  'pick-cat': (b) => { setups.coach.cat = b.dataset.cat; renderCoach(); $(`[data-act=pick-cat][data-cat="${CSS.escape(b.dataset.cat)}"]`)?.focus(); },
+  'pick-cat': (b) => { cur().cat = b.dataset.cat; renderCoach(); $(`[data-act=pick-cat][data-cat="${CSS.escape(b.dataset.cat)}"]`)?.focus(); },
   'pick-q': (b) => { const setup = cur(); if (setup.focus) setup.focus = []; setup.mode = 'question'; setup.q = questionPool()[+b.dataset.i]; setup.step = 'ready'; renderCoach(); window.scrollTo(0, 0); },
   'to-ready': () => { cur().step = 'ready'; renderCoach(); window.scrollTo(0, 0); },
   'to-pick': () => { cur().step = 'pick'; renderCoach(); window.scrollTo(0, 0); },

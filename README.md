@@ -16,7 +16,7 @@ Each section has a friendly host who explains, in three short steps, what to do 
 - **Coach:** pick from 85 interview questions in seven categories, take a guided breath, record, and see a live transcript.
 - **Scorecard:** a grade out of 100 across seven to nine skills, such as main point first, numbers, certainty and a strong finish. Each skill shows quotes from your own answer, why it matters, how to do it, and an example. Then time, pace, filler words and hedge words.
 - **Interview guide:** what to do the week before, the day before, in the room, on video and afterward.
-- **CEO Mode:** for presentations and executive answers. Measures pauses, and checks for linking, business impact, trade-offs and structure.
+- **CEO Mode:** 60 prompts in six topics, for presentations and executive answers. Measures pauses, and checks for linking, business impact, trade-offs and structure.
 - **Resume:** upload a PDF to get questions about your own jobs, projects and numbers.
 - **Companies:** plain-English profiles of 50 accounting, consulting and finance firms: what they do, how they make money, what they value, what the interview is like and what to ask. Every profile links its sources. Filter by what you like, save a list, then practice “Why this firm?”.
 - **Flashcards:** 42 short stories and tips on speaking, listening and leading. Flip a card, then sort it into "Got it" or "Still learning".

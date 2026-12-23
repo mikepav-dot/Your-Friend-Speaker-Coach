@@ -1,18 +1,82 @@
 /* Story tags, CEO Mode prompts and the optional sample attempts. Interview questions are in bank.js. */
 const TAGS = ['Leadership', 'Conflict', 'Analysis', 'Client Service', 'Failure/Learning'];
 
-const CEO_PROMPTS = [
-  'Your client’s CEO asks: “Where does the project stand?” Answer in under 90 seconds.',
-  'Open a client presentation: explain the problem, what they have now, and why it matters.',
-  'Recommend one priority for next quarter, and say what you would stop doing.',
-  'Explain to a client why the timeline moved, and what they gain from the change.',
-  'Make the case for a new investment to a skeptical finance chief.',
-  'A client asks to add to the scope. Say no, and offer a better path.',
-  'Present the results of a finished project to the client’s leadership team.',
-  'Explain a technical decision to an executive who only cares about the outcome.',
-  'Two departments want different things. Tell the leadership team what you recommend.',
-  'You have one minute with the CEO in the elevator. What is your team working on, and why?',
-].map((text) => ({ tag: '', text }));
+/* CEO Mode prompts by topic. "think" helps people pick a real project of their own to talk about. */
+const CEO_TOPICS = {
+  'Project updates': { think: 'something you worked on for more than a week', prompts: [
+    'Your client’s CEO asks: “Where does the project stand?” Answer in under 90 seconds.',
+    'Present the results of a finished project to the client’s leadership team.',
+    'Give a one-minute update on a project that is going well. What should leaders know?',
+    'Your project is halfway done. Say what is finished, what is left and what could go wrong.',
+    'The CEO asks: “What did we get for all this work?” Answer with results, not tasks.',
+    'A new executive just joined. Explain your project to someone who knows nothing about it.',
+    'Tell the leadership team the one thing you need from them to finish on time.',
+    'Explain what your team learned from a project, and what you will do differently next time.',
+    'The CEO asks: “How do you know it is working?” Name the signs you watch.',
+    'Close out a project: what changed, who made it happen and what comes next.',
+  ] },
+  'Recommendations': { think: 'a time you had to choose between two or more options', prompts: [
+    'Recommend one priority for next quarter, and say what you would stop doing.',
+    'Two departments want different things. Tell the leadership team what you recommend.',
+    'Recommend one change that would make customers happier, and explain why it comes first.',
+    'The CEO asks: “What would you do if you were me?” Give one clear answer.',
+    'You have two good options and money for one. Say which you choose and why.',
+    'Recommend stopping a project that people like but that is not working.',
+    'A competitor just did something new. Tell the CEO if you should follow, and why.',
+    'Recommend fixing a small problem now, before it becomes a big one.',
+    'You do not have all the facts yet. Say what you would decide today, and what could change your mind.',
+    'Suggest a small test before a big decision. Say what you would try and what you want to learn.',
+  ] },
+  'Money and value': { think: 'work that saved money or time, or brought in customers', prompts: [
+    'Make the case for a new investment to a skeptical finance chief.',
+    'The finance chief asks: “Why should we pay for this?” Answer in one minute.',
+    'You have to cut 10% from your budget. Say what goes, what stays and why.',
+    'Explain how your work saves the company time or money. Use one number.',
+    'Ask for one more person on your team, and say what the company gets in return.',
+    'Sales are down this quarter. Tell the CEO what you think is happening and what to do first.',
+    'Explain what it costs to do nothing about a problem you have seen.',
+    'A client says your price is too high. Explain the value without cutting the price.',
+    'The CEO asks: “Which customers matter most to us, and why?” Give your view.',
+    'A project cost more than planned. Explain why, and say if it was still worth it.',
+  ] },
+  'Hard conversations': { think: 'a time something went wrong, or you had to say no', prompts: [
+    'Explain to a client why the timeline moved, and what they gain from the change.',
+    'A client asks to add to the scope. Say no, and offer a better path.',
+    'Tell the CEO about a mistake your team made, and how you are fixing it.',
+    'You missed a goal. Say it plainly, explain why and share the plan.',
+    'The CEO likes an idea that you think is wrong. Disagree with respect.',
+    'A big client is unhappy and wants to leave. What do you say in the first minute?',
+    'An executive asks a question you cannot answer. Show how you would handle it.',
+    'Tell a leader that their favorite project should wait, and why.',
+    'You must give bad news to the board. Start with the news, then the plan.',
+    'Someone in the meeting says: “We tried this before and it failed.” Answer them.',
+  ] },
+  'Leading people': { think: 'a time other people had to work together or change what they did', prompts: [
+    'Your team is tired after a hard few months. Tell them what comes next and why it matters.',
+    'Announce a big change to the whole company. Say why, what changes and what stays the same.',
+    'Two teams keep blaming each other. Tell them what you need from both.',
+    'The CEO asks: “Is your team strong enough for this?” Answer honestly.',
+    'Thank a team for its work in a way that shows what they really changed.',
+    'Convince a team that does not report to you to help with your project.',
+    'You are taking over a team. Introduce yourself and your first priority.',
+    'People are worried that a new tool will replace them. What do you say?',
+    'Tell the CEO about someone on your team who should get a bigger role, and why.',
+    'The CEO asks: “What is getting in your team’s way?” Name one thing and how to fix it.',
+  ] },
+  'Quick explanations': { think: 'something you know well that other people find hard to follow', prompts: [
+    'You have one minute with the CEO in the elevator. What is your team working on, and why?',
+    'Open a client presentation: explain the problem, what they have now, and why it matters.',
+    'Explain a technical decision to an executive who only cares about the outcome.',
+    'The CEO has 30 seconds before a call. Give the headline of your project.',
+    'Explain one chart or number to a leader who has never seen it before.',
+    'Your slides will not load. Give the main point of your presentation without them.',
+    'The CEO cuts in and says: “Get to the point.” Say it in three sentences.',
+    'Explain a new technology to leaders. Say what it can do for them, and what it cannot.',
+    'A leader asks: “Why should I care about this?” Answer from their side.',
+    'End a presentation: repeat the main point, and ask for one decision.',
+  ] },
+};
+const CEO_PROMPTS = Object.entries(CEO_TOPICS).flatMap(([cat, t]) => t.prompts.map((text) => ({ tag: '', cat, text })));
 
 function sampleData() {
   const day = 86400000, now = Date.now();

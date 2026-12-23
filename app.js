@@ -415,6 +415,7 @@ function readyStep(setup, ceo) {
       <div class="go"><button class="btn" data-act="to-pick">Back</button>${isStory ? '' : `<button class="btn" data-act="shuffle">${ceo ? 'Another prompt' : 'Another question'}</button>`}
         <label class="inline">Breathe first for <select id="pickWait">${[[3, '3 seconds'], [8, '8 seconds'], [16, '16 seconds'], [32, '32 seconds']].map(([n, t]) => `<option value="${n}" ${setup.wait === n ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <button class="btn primary big" data-act="start" ${SR ? '' : 'disabled'}><i class="dot"></i>Start recording</button></div>
+      ${Words.setup()}
     </section>
     <p class="fine">While you record, your browser sends the audio to its speech service (Google for Chrome, Microsoft for Edge) to turn it into text, so you need to be online. The transcript is saved only in this browser.</p>`;
 }
@@ -434,7 +435,7 @@ async function startSession() {
   const setup = cur(), ceo = view === 'ceo';
   const s = setup.mode === 'story' ? storyById(setup.storyId) : null;
   const me = session = {
-    kind: ceo ? 'ceo' : 'coach', levels: [], wordLog: [],
+    kind: ceo ? 'ceo' : 'coach', levels: [], wordLog: [], room: [], talk: [], names: Words.listFor(s ? `${s.title}\n${s.situation}\n${s.action}\n${s.result}` : setup.q.text),
     story: s, q: s ? null : setup.q, phase: 'mic', committed: [], finals: [], interim: '', chunks: [], fastEnds: 0, problem: '', timers: [],
   };
   const btn = $('[data-act=start]'); btn.disabled = true; btn.textContent = 'Waiting for microphone…';
@@ -457,6 +458,7 @@ async function startSession() {
     <div class="level" aria-hidden="true">${'<i></i>'.repeat(24)}</div>
     <div class="row center" id="recBtns"><button class="btn" data-act="cancel">Cancel</button></div>
     <p class="warn center" id="recMsg" role="alert" hidden></p>
+    <p class="mic-tip" id="micTip" role="status"></p>
     <div class="live-text" id="liveText" aria-label="Live transcript"><p class="muted">Your words will appear here.</p></div>
     ${ceo ? `<details class="notes"><summary>Show the checklist</summary><ul class="plain">${CHECKS.map((c) => `<li>${esc(c.q)}</li>`).join('')}</ul></details>` : ''}
     ${s ? notes(s) : helperNotes(me.q)}</section>`;
@@ -516,13 +518,13 @@ function beginRecording(me) {
 /* Chrome ends recognition after silence or about a minute, so restart until the user stops. */
 function listen(me) {
   const rec = me.rec = new SR();
-  rec.continuous = true; rec.interimResults = true;
+  rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
   rec.lang = /^en\b/i.test(navigator.language) ? navigator.language : 'en-US';
   const started = performance.now();
   rec.onresult = (e) => {
     const all = [...e.results];
-    me.finals = all.filter((r) => r.isFinal).map((r) => r[0].transcript.trim()).filter(Boolean);
-    me.interim = all.filter((r) => !r.isFinal).map((r) => r[0].transcript).join('').trim();
+    me.finals = all.filter((r) => r.isFinal).map((r) => Words.heard(Words.pick(r, me.names).trim())).filter(Boolean);
+    me.interim = Words.heard(all.filter((r) => !r.isFinal).map((r) => r[0].transcript).join('').trim());
     me.fastEnds = 0; setProblem(me, '');
     if (me.t0) me.wordLog.push([(performance.now() - me.t0) / 1000, A.countWords([...me.committed, ...me.finals, me.interim].join('\n'))]);
     paintLive(me);
@@ -566,7 +568,7 @@ function startLevel(me) {
     ctx.resume();
     an.fftSize = 128; an.smoothingTimeConstant = 0.75;
     src.connect(an);
-    if (me.kind === 'ceo') sampleLoudness(me, ctx, src);
+    sampleLoudness(me, ctx, src);
     const data = new Uint8Array(an.frequencyBinCount), bars = $$('.level i');
     const loop = () => {
       if (session !== me || !bars[0].isConnected) return;
@@ -577,16 +579,20 @@ function startLevel(me) {
     loop();
   } catch { /* the meter is decorative; without it CEO Mode reports that it has no pause data */ }
 }
-/* CEO Mode: record loudness 20 times a second so pauses can be found afterwards. */
+/* Loudness, 20 times a second: finds the pauses in CEO Mode, and tells you when the microphone cannot hear you well. */
 function sampleLoudness(me, ctx, src) {
   const an = ctx.createAnalyser(); an.fftSize = 2048;
   src.connect(an);
   const buf = new Float32Array(an.fftSize);
   me.timers.push(setInterval(() => {
-    if (me.phase !== 'rec' || ctx.state !== 'running') return;
+    if (!/count|rec/.test(me.phase) || ctx.state !== 'running') return;
     an.getFloatTimeDomainData(buf);
     let sum = 0; for (const v of buf) sum += v * v;
-    me.levels.push([(performance.now() - me.t0) / 1000, Math.sqrt(sum / buf.length)]);
+    const loud = Math.sqrt(sum / buf.length);
+    if (me.phase === 'count') { me.room.push(loud); return; }
+    me.talk.push(loud);
+    if (me.kind === 'ceo') me.levels.push([(performance.now() - me.t0) / 1000, loud]);
+    if (me.talk.length % 100 === 0 && $('#micTip')) { const tip = Words.mic(me.room, me.talk, me.kind === 'ceo'); if ($('#micTip').textContent !== tip) $('#micTip').textContent = tip; }
   }, 50));
 }
 function release(me) {
@@ -631,6 +637,7 @@ async function stopSession() {
     kind: me.kind, pauses: me.kind === 'ceo' ? C.placePauses(C.detectPauses(me.levels), me.wordLog, text) : null,
   };
   if (blob) audioUrls.set(a.id, URL.createObjectURL(blob));
+  micNotes.set(a.id, Words.mic(me.room, me.talk, me.kind === 'ceo'));
   db.attempts.push(a);
   save();
   fresh = a.id;
@@ -654,6 +661,7 @@ function highlight(text, marks, clickable = false, from = 0, to = text.length) {
 }
 const breakdown = (rows) => rows.filter((r) => r.count).map((r) => `<span class="nb">${esc(r.label)} <b>${r.count}</b></span>`).join('<span class="sep"> · </span>') || 'None';
 const VERDICT = { yes: ['Yes', 'good'], partly: ['Partly', 'mid'], no: ['Not yet', 'bad'] };
+const micNotes = new Map(); // what to tell the person about the sound of an attempt, until the page closes
 let current = null, fresh = null; // fresh: the attempt just recorded, shown as step 4
 
 function renderScorecard(id, editText = false) {
@@ -695,7 +703,7 @@ function renderScorecard(id, editText = false) {
       ${editText ? `<label class="field"><span>Fix wrong words or type in any “um” and “uh” that the transcript left out</span><textarea id="fixText" rows="9">${esc(a.transcript)}</textarea></label>
         <div class="row"><button class="btn primary" data-act="save-text">Save and rescore</button><button class="btn" data-act="cancel-text">Cancel</button></div>`
       : `<p class="transcript">${highlight(a.transcript, m.marks, true)}</p>
-        <p class="fine">Click a highlighted word to leave it out of the count. Speech recognition often leaves out “um” and “uh”.${url ? ' Play the recording to check, then add them with Edit transcript. The recording is not saved and is gone when you close or reload this page.' : ''}</p>`}
+        <p class="fine">Click a highlighted word to leave it out of the count. Speech recognition often leaves out “um” and “uh”.${url ? ' Play the recording to check, then add them with Edit transcript. The recording is not saved and is gone when you close or reload this page.' : ''}</p>${Words.fixer(a, micNotes.get(id))}`}
     </section>
     <div class="row"><button class="btn" data-act="see-progress">See progress</button><button class="btn quiet" data-act="delete-attempt" data-id="${esc(id)}">Delete attempt</button></div>
     <div id="copyBox"></div>`;
@@ -1009,7 +1017,7 @@ function renderCeoScorecard(a, editText) {
       : `<div class="chunks">${c.items.map((i) => (i.type === 'pause'
         ? `<p class="pause ${i.kind}"><span>${i.sec.toFixed(1)}s ${PAUSE_TEXT[i.kind]}</span></p>`
         : `<div class="chunk"><span class="size ${c.hasPauses ? i.size : ''}">${plural(i.words, 'word')}${c.hasPauses ? `<small>${{ ideal: 'Good length', short: 'Short', long: 'Long' }[i.size]}</small>` : ''}</span><p>${highlight(a.transcript, marks, true, i.start, i.end)}</p></div>`)).join('')}</div>
-        <p class="fine">Pause lengths are measured from your microphone. Where they fall in the text is approximate; use Edit transcript to move one. Click a highlighted word to leave it out of the count. Speech recognition often leaves out “um” and “uh”.${url ? ' The recording is gone when you close or reload this page.' : ''}</p>`}
+        <p class="fine">Pause lengths are measured from your microphone. Where they fall in the text is approximate; use Edit transcript to move one. Click a highlighted word to leave it out of the count. Speech recognition often leaves out “um” and “uh”.${url ? ' The recording is gone when you close or reload this page.' : ''}</p>${Words.fixer(a, micNotes.get(a.id))}`}
     </section>
     <div class="row"><button class="btn" data-act="see-progress">See progress</button><button class="btn quiet" data-act="delete-attempt" data-id="${esc(a.id)}">Delete attempt</button></div>
     <div id="copyBox"></div>`;
@@ -1165,7 +1173,7 @@ const actions = {
     if (!(await ask({ title: 'Remove all pasted questions?', body: 'Your attempts stay in Progress.', ok: 'Remove questions' }))) return;
     db.questions = db.questions.filter((q) => q.source !== 'claude'); save(); renderResume();
   },
-  ...Firms.actions, ...Name.actions, ...Meet.actions, ...Share.actions, ...Creator.actions, 'go-meet': () => go('meet'), 'go-companies': () => go('companies'),
+  ...Firms.actions, ...Name.actions, ...Meet.actions, ...Share.actions, ...Creator.actions, ...Words.actions, 'go-meet': () => go('meet'), 'go-companies': () => go('companies'),
   ...Deck.actions, 'go-cards': () => go('cards'),
   waves() { const off = document.body.classList.toggle('still'); try { localStorage.setItem('speaker-coach-still', off ? '1' : ''); } catch { /* only a preference */ } waveLabel(); },
   export: exportData,
@@ -1215,6 +1223,7 @@ window.addEventListener('hashchange', route);
 window.addEventListener('keydown', (e) => { if (view === 'cards' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !$('dialog[open]') && !$('#menu[open]')) Deck.key(e); });
 window.addEventListener('scroll', () => { if (view === 'companies' && $('#firms') && !Firms.isOpen()) firmScroll = scrollY; }, { passive: true });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-companies') { Firms.load(); if (view === 'companies') Firms.refresh(); } });
+window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-words') Words.load(); });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-name') { Name.load(); if (!session) Name.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-meet') { Meet.load(); if (view === 'meet') Meet.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-cards') { Deck.load(); if (view === 'cards') Deck.refresh(); } });

@@ -13,7 +13,7 @@ Practice interview answers out loud and get a clear scorecard on your timing, pa
 The first visit asks for a first name, which can be skipped, so the app can greet people by name. Each section has a friendly host who explains, in three short steps, what to do there.
 
 - **Stories:** write real experiences once as Situation, Action and Result, and note which questions each can answer. Shows speaking time and warns you past 90 seconds.
-- **Coach:** pick from 85 interview questions in seven categories, take a guided breath, record, and see a live transcript.
+- **Coach:** pick from 85 interview questions in seven categories, take a guided breath, record, and see a live transcript. Fix a wrong word once and the app can fix it every time after that. It also tells you when the microphone cannot hear you well.
 - **Scorecard:** a grade out of 100 across seven to nine skills, such as main point first, numbers, certainty and a strong finish. Each skill shows quotes from your own answer, why it matters, how to do it, and an example. Then time, pace, filler words and hedge words.
 - **Interview guide:** what to do the week before, the day before, in the room, on video and afterward.
 - **CEO Mode:** for people with some real work experience. 60 prompts in six topics, for presentations and executive answers. Measures pauses, and checks for linking, business impact, trade-offs and structure.
@@ -29,7 +29,7 @@ The first visit asks for a first name, which can be skipped, so the app can gree
 
 ## Privacy
 
-- Your first name (if you give one), stories, resume text, transcripts and scores are saved only in your own browser. The app has no server and no tracking.
+- Your first name (if you give one), stories, resume text, transcripts, scores and word fixes are saved only in your own browser. The app has no server and no tracking.
 - While you record, your browser sends audio to its own speech service (Google for Chrome, Microsoft for Edge) to make the transcript. Audio recordings are not saved.
 - Clearing your browsing data deletes everything, so use **More > Download a backup**.
 
@@ -56,6 +56,7 @@ Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web
 | `name.js` | The first-name box, its word filter and where the name is kept |
 | `meet.js` | Get Interviews: the ideas, the messages and the page that shows them |
 | `creator.js` | Meet the creator |
+| `words.js` | Sharper transcripts: your names, your fixes, the microphone check |
 | `share.js` | The share buttons and the feedback box |
 | `guides.js` | The section hosts: what they say and how they are drawn |
 | `app.js` | Screens, recording and storage |

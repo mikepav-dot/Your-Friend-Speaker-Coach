@@ -19,6 +19,7 @@ The first visit asks for a first name, which can be skipped, so the app can gree
 - **CEO Mode:** 60 prompts in six topics, for presentations and executive answers. Measures pauses, and checks for linking, business impact, trade-offs and structure.
 - **Resume:** upload a PDF to get questions about your own jobs, projects and numbers.
 - **Companies:** plain-English profiles of 50 accounting, consulting and finance firms: what they do, how they make money, what they value, what the interview is like and what to ask. Every profile links its sources. Filter by what you like, save a list, then practice “Why this firm?”.
+- **Get Interviews:** a tick-off list of ways to meet people and earn referrals, a message builder that starts from what you have in common, messages to copy, and a simple weekly plan.
 - **Flashcards:** 42 short stories and tips on speaking, listening and leading. Flip a card, then sort it into "Got it" or "Still learning".
 - **Progress:** charts of filler words, duration and structure over time.
 
@@ -51,6 +52,7 @@ Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web
 | `cards.js` | The flashcards and the page that shows them |
 | `companies.js` | The company profiles and the pages that show them |
 | `name.js` | The first-name box, its word filter and where the name is kept |
+| `meet.js` | Get Interviews: the ideas, the messages and the page that shows them |
 | `guides.js` | The section hosts: what they say and how they are drawn |
 | `app.js` | Screens, recording and storage |
 

@@ -1,0 +1,176 @@
+/* Get Interviews: ways to meet people, messages to copy and a weekly plan. Edit the words here.
+   Each tip has its own id, which is how the browser remembers it was done. Keep an id when you change its words. */
+const MEET = [
+  { key: 'linkedin', name: 'LinkedIn', intro: 'Most recruiters are here every day. Make it easy for them to find you, then say hello first.', tips: [
+    ['li-photo', 'Fix your profile first', 'Use a clear, friendly photo. Under your name, say what you want: “Finance student looking for a summer 2027 internship.”'],
+    ['li-about', 'Write three honest sentences about yourself', 'Who you are, what you are good at, and what you are looking for.'],
+    ['li-open', 'Turn on “Open to Work”', 'You can show it to everyone or only to recruiters. If you have a job now, LinkedIn cannot promise your boss will never see it.'],
+    ['li-recruiter', 'Connect with five recruiters', 'Search the company name and “campus recruiter” or “talent acquisition”. Pick people who hire for the job you want.'],
+    ['li-note', 'Add a short note when you connect', 'Free accounts only get a few notes a month, with 200 characters each. Save them for the people who matter most.'],
+    ['li-alumni', 'Find people from your school', 'Open your school’s LinkedIn page and look for its alumni. A shared school is an easy way to start talking.'],
+    ['li-chat', 'Ask for a 15-minute Google Meet', 'Ask to hear about their work. Do not ask for a job in the first message.'],
+    ['li-post', 'Post one thing you learned this week', 'A class project, a book or an event. People remember names they keep seeing.'],
+    ['li-comment', 'Leave three thoughtful comments', 'Add an idea or a question to posts from people at companies you like. “Great post!” does not count.'],
+  ] },
+  { key: 'email', name: 'Email', intro: 'A short, kind email to the right person can go further than a hundred applications.', tips: [
+    ['em-find', 'Find the recruiter’s email', 'Look at the careers page, the job post, your career center and business cards from events.'],
+    ['em-short', 'Email one recruiter today', 'Keep it to five or six sentences: who you are, the job you want, one thing you have done, and one clear question.'],
+    ['em-subject', 'Write a subject line they will understand', 'For example: “Junior at State University, question about your audit internship”.'],
+    ['em-resume', 'Attach your resume as a PDF', 'Name the file with your own name, like “Maya-Lopez-Resume.pdf”.'],
+    ['em-manager', 'Write to someone on the team, too', 'The person who would be your boss may care even more than the recruiter does.'],
+    ['em-follow', 'Follow up once after about a week', 'People are busy, and many replies come after the second email. If there is still no answer, move on kindly.'],
+  ] },
+  { key: 'campus', name: 'Campus', intro: 'If you are a student, companies come to you. Alumni can often use these too, so ask.', tips: [
+    ['ca-center', 'Visit your career center', 'Ask two things: “Which companies hire from here?” and “Which alumni could I talk to?”'],
+    ['ca-fair', 'Go to the next career fair', 'Choose five companies before you go, and read about them first. Bring printed resumes.'],
+    ['ca-info', 'Go to company info sessions', 'Sit near the front and ask one question. Then stay ten minutes after, because that is when the real talking happens.'],
+    ['ca-club', 'Join one club in your field', 'Finance, consulting and accounting clubs often bring in recruiters. Offer to help run an event, and you will meet the speakers.'],
+    ['ca-prof', 'Talk to two professors', 'Tell them what you are looking for. Many of them used to work in the field and still know people there.'],
+    ['ca-handshake', 'Fill in your school’s job board', 'Many schools use Handshake. Recruiters search it, so finish your profile and turn on alerts.'],
+    ['ca-case', 'Enter a case competition', 'The judges often work at the firms you want to join, and they see how you think.'],
+  ] },
+  { key: 'people', name: 'People you know', intro: 'You know more people than you think. They cannot help until you tell them what you are looking for.', tips: [
+    ['pe-list', 'Write down 20 people you know', 'Family, neighbors, old bosses, coaches, teammates, classmates and friends’ parents.'],
+    ['pe-tell', 'Tell five of them what you want', 'Be exact. “I want an entry-level job in accounting” is easy to help with. “Any job” is not.'],
+    ['pe-ask', 'Ask, “Who else should I talk to?”', 'Ask it at the end of every good conversation. One person turns into two.'],
+    ['pe-old', 'Say hello to an old boss or coworker', 'They already know how you work. That makes them the best person to speak up for you.'],
+    ['pe-friends', 'Ask friends who just got hired', 'Ask how they did it, who they talked to and if their team is hiring.'],
+  ] },
+  { key: 'person', name: 'In person', intro: 'You never know who you are standing next to. Do not be shy: say hello.', tips: [
+    ['in-intro', 'Learn a 20-second hello', 'Your name, what you do, what you are looking for, and a question for them. Practice it out loud first.'],
+    ['in-one', 'Introduce yourself to one new person', 'At an event, in line or at the gym. Start with “Hi, I’m…” and ask what they do.'],
+    ['in-event', 'Go to one local event a month', 'Look for industry groups, chamber of commerce mornings, library workshops and free meetups.'],
+    ['in-volunteer', 'Volunteer for something you care about', 'You meet people from many jobs, and they see you being helpful and on time.'],
+    ['in-work', 'Be curious at the job you have now', 'Customers and visitors have jobs, too. A friendly talk at work can open a door.'],
+    ['in-name', 'Write down their name right after', 'Add one thing you talked about. Use it when you message them the next day.'],
+  ] },
+  { key: 'referral', name: 'Referrals', intro: 'A referral is when someone who works at a company tells it about you. It can help a real person look at your resume.', tips: [
+    ['re-know', 'Get to know them before you ask', 'Have one good conversation first. People put their own name next to yours, so earn it.'],
+    ['re-job', 'Send the exact job link', 'Do the work for them: the link, your resume and two sentences they can copy.'],
+    ['re-kind', 'Make it easy to say no', '“If you do not feel comfortable, I completely understand.” It keeps the friendship safe.'],
+    ['re-before', 'Ask before you apply', 'At some companies a referral only counts if it comes first. Ask your contact how it works there.'],
+    ['re-thanks', 'Tell them what happened', 'Thank them if you get the interview, and also if you do not. People help again when they feel remembered.'],
+  ] },
+  { key: 'stand', name: 'Stand out', intro: 'You do not have to wait for a job post. Show people what you can do.', tips: [
+    ['st-project', 'Make one small thing you can show', 'A one-page look at a company, a spreadsheet, a short slide deck. Send it to someone who would find it useful.'],
+    ['st-ten', 'Pick ten companies you really want', 'Follow them, read their news and meet one person at each. Our Companies page can help you choose.'],
+    ['st-early', 'Apply in the first few days', 'Many companies read applications as they come in. Set job alerts so you hear early.'],
+    ['st-small', 'Look at smaller companies', 'Fewer people apply there, and you can often write straight to the person in charge.'],
+    ['st-side', 'Try a side door', 'Part-time, contract, temp and volunteer work can turn into a full-time job.'],
+    ['st-match', 'Match your resume to each job', 'Use the same words as the job post, but only when they are true for you.'],
+  ] },
+];
+
+/* {name} becomes the visitor's name. Words in [brackets] are for them to fill in. */
+const MESSAGES = [
+  { id: 'connect', title: 'Connect with a recruiter on LinkedIn', when: 'Short enough for LinkedIn’s 200-character limit, if you keep the words you add short.', limit: 200,
+    text: 'Hi [their name], I’m {name}, a [student at your school]. I’d love to work in [field] at [company] and would be glad to connect. Thank you!' },
+  { id: 'chat', title: 'Ask for a 15-minute Google Meet', when: 'Send it after they accept, or to someone from your school.',
+    text: 'Hi [their name],\n\nThank you for connecting. I’m {name}, and I’m learning about careers in [field]. I saw that you [one true thing from their profile], and I would love to hear how you got there.\n\nWould you have 15 minutes for a Google Meet in the next two weeks? I’m free [two days and times], and I’m happy to work around you. I will send the link and a few questions first.\n\nThank you for thinking about it,\n{name}' },
+  { id: 'email', title: 'Email a recruiter', when: 'Attach your resume as a PDF.',
+    text: 'Subject: [Your year and school], question about [job title]\n\nHi [their name],\n\nMy name is {name}, and I’m [who you are, in a few words]. I’m very interested in the [job title] role at [company] because [one true reason].\n\nIn my last [job, class or project], I [one thing you did and what changed]. I think that would help me do well on your team.\n\nCould you tell me [one clear question, such as when interviews begin]? My resume is attached.\n\nThank you for your time,\n{name}\n[phone number]' },
+  { id: 'met', title: 'The day after you meet someone', when: 'Send it within a day, while they still remember you.',
+    text: 'Hi [their name],\n\nIt was great to meet you at [event] yesterday. I enjoyed hearing about [one thing you talked about], and it made me want to learn more about [company].\n\nI would love to stay in touch. If you have 15 minutes in the coming weeks, I would like to ask you two questions about [topic].\n\nThank you again,\n{name}' },
+  { id: 'follow', title: 'Follow up when nobody answers', when: 'Wait about a week, and send it only once.',
+    text: 'Hi [their name],\n\nI know you are busy, so I will keep this short. I wrote last week about [topic], and I’m still very interested.\n\nIf someone else would be better to ask, could you tell me who? And if now is not a good time, I understand.\n\nThank you,\n{name}' },
+  { id: 'refer', title: 'Ask for a referral', when: 'Only for someone you have really talked with.',
+    text: 'Hi [their name],\n\nThank you again for telling me about your work at [company]. I’m going to apply for this job: [link].\n\nWould you feel comfortable referring me, or telling me the best way to apply? I attached my resume, and here are two sentences you can use:\n\n“[Your name] is [who you are]. They [one thing you did and what changed].”\n\nIf you would rather not, I completely understand. I’m grateful for your help either way.\n\n{name}' },
+  { id: 'thanks', title: 'Thank someone after a chat', when: 'Send it the same day.',
+    text: 'Hi [their name],\n\nThank you for talking with me today. What you said about [one thing they told you] really helped, and I’m going to [what you will do next].\n\nI will let you know how it goes. If I can ever help you with anything, please ask.\n\n{name}' },
+];
+/* The message builder. "open" is the first line; {words} are the boxes the visitor fills in. */
+const LINKS = [
+  { key: 'school', name: 'Same school', look: 'Look at the Education part of their profile.', open: 'I saw that we have {school} in common, so I wanted to say hello.', boxes: [['school', 'Which school?', 'State University']] },
+  { key: 'place', name: 'Same hometown', look: 'Look under their name, and at where they went to school and first worked.', open: 'I noticed that you have ties to {place}. I do too, so your profile made me smile.', boxes: [['place', 'Which place?', 'Toledo']] },
+  { key: 'post', name: 'Something they posted', look: 'Scroll to Activity on their profile and really read one post.', open: 'I read your post about {post}. What stayed with me was {thought}.', boxes: [['post', 'What was the post about?', 'your first busy season'], ['thought', 'What stayed with you?', 'how you asked for help early']] },
+  { key: 'path', name: 'A path like mine', look: 'Look at their first few jobs. Did they change fields, or start where you are now?', open: 'I saw that you went from {from} to {to}. I am hoping to make a move like that, too.', boxes: [['from', 'Where did they start?', 'retail'], ['to', 'Where are they now?', 'auditing']] },
+  { key: 'friend', name: 'Someone we both know', look: 'LinkedIn shows the connections you share. Ask that person first if you can use their name.', open: '{friend} said you would be a great person to talk to.', boxes: [['friend', 'Who told you to write?', 'Professor Lee']] },
+  { key: 'event', name: 'An event', look: 'Think about talks, fairs and info sessions you went to.', open: 'I was at {event}, and I liked what you said about {said}.', boxes: [['event', 'Which event?', 'the fall career fair'], ['said', 'What did they talk about?', 'learning from mistakes']] },
+  { key: 'hobby', name: 'Same interest', look: 'Look at Volunteering, Interests and clubs on their profile.', open: 'I noticed that we both care about {hobby}. It is always nice to find someone else who does.', boxes: [['hobby', 'What do you both care about?', 'coaching youth soccer']] },
+  { key: 'work', name: 'Their work', look: 'Nothing in common yet? Pick one real thing they did, and say why you noticed it.', open: 'I was reading about your work on {work}, and I noticed it because {why}.', boxes: [['work', 'What did they work on?', 'helping small banks'], ['why', 'Why did you notice it?', 'my family runs a small shop']] },
+];
+const ASKS = [
+  { key: 'chat', name: 'A 15-minute chat', text: 'I would love to hear how you got started in {field}. Would you have 15 minutes for a Google Meet in the next two weeks? I am happy to work around your schedule.' },
+  { key: 'question', name: 'One question', text: 'May I ask you one question? {question} Even a one-line answer would help me a lot.' },
+  { key: 'connect', name: 'Just to connect', text: 'I am learning about {field} and would love to stay in touch.' },
+];
+const EXAMPLES = [
+  { who: 'You share a school', text: 'Hi Jordan,\n\nI saw that you studied at State University and were in the accounting club. I’m Maya, a junior there now, and I’m in the club, too.\n\nHow did you decide between audit and tax? I’m trying to choose, and I would love to hear what helped you. Would you have 15 minutes for a Google Meet next week?\n\nThank you,\nMaya', why: 'It names two real things they share, and the question is easy to answer.' },
+  { who: 'You read their post', text: 'Hi Sam,\n\nYour post about your first busy season made me laugh, and it helped me. I had never thought about asking for feedback every Friday, so I tried it at my part-time job this week.\n\nI’m Maya, and I start interviewing for audit jobs this fall. What is one thing you wish you had asked in your interviews?\n\nThank you for sharing it,\nMaya', why: 'It shows they read the post and used the idea. People love to hear that.' },
+  { who: 'They changed careers, and you want to', text: 'Hi Dana,\n\nI noticed you worked in restaurants for five years before moving into consulting. I’m a shift manager now, and I would like to make a similar move.\n\nWhich part of restaurant work helped you most in your first year? I would be grateful for even a short answer.\n\nThank you,\nMaya', why: 'It tells Dana, “I see how far you came.” It asks for advice, not a job.' },
+  { who: 'You met for two minutes', text: 'Hi Chris,\n\nWe met at the career fair yesterday. I was the one who asked about the training program, and you told me about your first client.\n\nI looked up the program last night, and the part about working on small teams is just what I want. May I ask you two quick questions about it this week?\n\nThank you,\nMaya', why: 'It helps Chris remember them, and it shows they did something with the talk.' },
+];
+
+const WEEK = [['Monday', 'Pick three companies and find two people at each.'], ['Tuesday', 'Send three messages or emails.'], ['Wednesday', 'Comment on three posts, and share one thing you learned.'], ['Thursday', 'Go to one event, or call one person you know.'], ['Friday', 'Follow up, say thank you, and write down who you met.']];
+const CHAT_ASK = ['How did you get your first job in this field?', 'What does a normal day look like for you?', 'What do you wish you had known when you started?', 'What makes a new person stand out on your team?', 'What would you do now if you were me?', 'Who else do you think I should talk to?'];
+
+const Meet = (() => {
+  const KEY = 'speaker-coach-meet', all = MEET.flatMap((g) => g.tips.map((t) => t[0]));
+  let done = [], group = '';
+  const load = () => { done = []; try { const s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s)) done = s.filter((id) => all.includes(id)); } catch { /* start fresh */ } };
+  load();
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch { toast('Your browser would not save this. Your ticks last until you close the page.'); } };
+  const fillIn = (m) => m.text.replaceAll('{name}', Name.get() || '[your name]');
+  const pretty = (m) => esc(fillIn(m)).replace(/\[[^\]]+\]/g, (x) => `<mark>${x}</mark>`);
+  const count = () => { const n = done.length; return `<b>${n} of ${all.length} done.</b> ${!n ? 'Pick one small thing and do it today.' : n < 5 ? 'You started. That is the hardest part.' : n < 15 ? 'Good work. Each one is a door you opened yourself.' : n < all.length ? 'Look at you go. People are getting to know your name.' : 'You did all of them. Now keep in touch with everyone you met.'}`; };
+  const list = () => `<div class="chips" role="group" aria-label="Kind of idea">${[['', 'All ideas'], ...MEET.map((g) => [g.key, g.name])].map(([k, n]) => `<button class="chip" data-act="meet-group" data-val="${k}" aria-pressed="${group === k}">${n}</button>`).join('')}</div>
+    <div class="meet-bar"><p id="meetCount" aria-live="polite">${count()}</p><div class="meter" aria-hidden="true"><i id="meetFill" style="width:${(done.length / all.length) * 100}%"></i></div></div>
+    <div class="meet-groups">${MEET.filter((g) => !group || g.key === group).map((g) => `<section class="card"><h3>${g.name}</h3><p>${g.intro}</p><div class="todo">${g.tips.map(([id, t, x]) => `<label><input type="checkbox" name="meet" value="${id}" ${done.includes(id) ? 'checked' : ''}><span><b>${t}</b> ${x}</span></label>`).join('')}</div></section>`).join('')}</div>`;
+  /* What you type in the builder is kept only until you close the page. */
+  const build = { link: 'school', ask: 'chat', v: {} };
+  const linkNow = () => LINKS.find((l) => l.key === build.link), askNow = () => ASKS.find((a) => a.key === build.ask);
+  const LABEL = { them: 'their name', who: 'who you are', field: 'field', question: 'your question', name: 'your name' };
+  const boxes = () => [['them', 'Their first name', 'Jordan'], ...linkNow().boxes, ['who', 'Who are you?', 'a junior studying finance'], build.ask === 'question' ? ['question', 'Your question', 'How did you choose between audit and tax?'] : ['field', 'What kind of work?', 'consulting']];
+  function message() {
+    const words = { ...build.v, name: Name.get() }, label = (k) => LABEL[k] || linkNow().boxes.find((b) => b[0] === k)[1].replace('?', '').toLowerCase();
+    const tidy = (k, s) => (k === 'question' ? s.replace(/([^.?!])$/, '$1?') : s.replace(/[.,]+$/, ''));
+    return `Hi {them},\n\n${linkNow().open} I’m {name}, {who}.\n\n${askNow().text}\n\nThank you,\n{name}`.replace(/\{(\w+)\}/g, (x, k) => { const s = (words[k] || '').replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim(); return s ? tidy(k, s) : `[${label(k)}]`; });
+  }
+  const mark = (s) => esc(s).replace(/\[[^\]]+\]/g, (x) => `<mark>${x}</mark>`);
+  const result = () => { const m = message(), left = new Set(m.match(/\[[^\]]+\]/g)).size; return `<p class="msg-text">${mark(m)}</p><p class="muted">${left ? `${plural(left, 'blank')} left to fill in.` : 'Read it out loud once. If it does not sound like you, change it.'} ${m.length} characters. ${m.length > 200 ? 'Send it as an email or a LinkedIn message. It is too long for the note on a free connection request.' : 'It fits in a LinkedIn connection note.'}</p>`; };
+  const pick = (list, act, on) => list.map((x) => `<button class="chip" data-act="${act}" data-val="${x.key}" aria-pressed="${x.key === on}">${x.name}</button>`).join('');
+  const maker = () => `<div class="maker-in"><div><h3>1. What do you have in common?</h3><div class="chips" role="group" aria-label="What you have in common">${pick(LINKS, 'meet-link', build.link)}</div><p class="look"><b>Where to look:</b> ${linkNow().look}</p>
+      <h3>2. What would you like?</h3><div class="chips" role="group" aria-label="What you would like">${pick(ASKS, 'meet-ask', build.ask)}</div>
+      <h3>3. Fill in the blanks</h3><div class="blanks">${boxes().map(([k, l, eg]) => `<label><span>${l}</span><input name="mb-${k}" data-k="${k}" value="${esc(build.v[k] || '')}" placeholder="${esc(eg)}" maxlength="160" autocomplete="off"></label>`).join('')}</div></div>
+    <div class="made"><h3>Your message</h3><div id="made">${result()}</div><button class="btn primary big" data-act="meet-built">Copy my message</button></div></div>`;
+  const redraw = (act) => { $('#maker').innerHTML = maker(); $(`#maker [data-act=${act}][aria-pressed=true]`).focus({ preventScroll: true }); };
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.k; if (!k || !e.target.closest('#maker')) return; build.v[k] = e.target.value; $('#made').innerHTML = result(); });
+  const page = () => `${Guides.html('meet')}
+    <section class="meet-start"><h2>No interviews yet? Do these three things today.</h2><ol>
+      <li><b>Message one person</b><span>Use the message builder on this page. It takes a few minutes.</span></li>
+      <li><b>Tell one person you know</b><span>Say exactly what job you are looking for.</span></li>
+      <li><b>Find one event to go to</b><span>On campus, online or in your town.</span></li></ol><button class="btn primary big" data-act="meet-jump">Write a message now</button></section>
+    <h2 class="meet-h">Ways to meet people</h2><p class="sub">Tick what you have done. You do not need them all, and you can start anywhere.</p><div id="meetList">${list()}</div>
+    <h2 class="meet-h" id="build">Write a message people want to answer</h2><p class="sub">Start with the person, not with what you need. Find one real thing that connects you, say it first, and then ask for something small.</p>
+    <div class="versus"><section class="card"><h3>Easy to ignore</h3><p>“Hi, I am looking for a job. Please see my resume and let me know if you have any openings.”</p><p class="muted">It could go to anyone, and it asks for a lot.</p></section><section class="card yes"><h3>Easy to answer</h3><p>“Hi Jordan, I saw that you were in the accounting club at State University. I’m in it now! How did you choose between audit and tax?”</p><p class="muted">It could only be for Jordan, and it takes a minute to answer.</p></section></div>
+    <section class="card maker" id="maker" aria-label="Message builder">${maker()}</section>
+    <h3 class="meet-sub">Finished messages, and why they work</h3><p class="sub">These people are made up. Borrow the idea, not the words, and only say things that are true.</p>
+    <div class="egs">${EXAMPLES.map((x) => `<section class="card"><h4>${x.who}</h4><p class="msg-text">${esc(x.text)}</p><p><b>Why it works:</b> ${x.why}</p></section>`).join('')}</div>
+    <section class="card keep"><h3>Turn one message into a real connection</h3><ol><li><b>Answer fast.</b> When they reply, write back within a day and say thank you.</li><li><b>Do what they said.</b> Read the book or try the tip, then tell them how it went.</li><li><b>Give something back.</b> Share an article they would like, or congratulate them on good news.</li><li><b>Say hello when you need nothing.</b> A short note every couple of months keeps it real.</li></ol></section>
+    <h2 class="meet-h" id="messages">Messages for every step</h2><p class="sub">Change the marked words so each message sounds like you. One written for a real person beats fifty that all say the same thing.</p>
+    <div class="msgs">${MESSAGES.map((m, i) => `<details class="msg" ${i ? '' : 'open'}><summary>${m.title}</summary><div><p class="muted">${m.when}</p><p class="msg-text">${pretty(m)}</p><button class="btn primary" data-act="meet-copy" data-id="${m.id}">Copy this message</button></div></details>`).join('')}</div><div id="copyBox"></div>
+    <section class="firm-try"><div><h2>Feeling shy? Practice your hello.</h2><p>Say your name, what you do, what you are looking for, and ask a question. Do it here three times, and the real one will feel easier.</p></div><button class="btn" data-act="meet-practice">Practice your hello</button></section>
+    <div class="meet-two"><section class="card"><h3>What to ask in a 15-minute chat</h3><ul>${CHAT_ASK.map((q) => `<li>${q}</li>`).join('')}</ul><p>Listen more than you talk, and end on time.</p></section>
+      <section class="card"><h3>A simple week</h3><dl class="week">${WEEK.map(([d, t]) => `<div><dt>${d}</dt><dd>${t}</dd></div>`).join('')}</dl></section>
+      <section class="card"><h3>When nobody answers</h3><p>It happens to everyone, and it is almost never about you. People are busy, or the timing is wrong. Send the next one. You only need one person to say yes.</p></section>
+      <section class="card"><h3>Stay safe</h3><p>A real employer will not ask you to pay to get a job, or send you a check and ask for some of it back. Do not share your bank or Social Security number with someone who just messaged you. If you are not sure, contact the company through its own website.</p></section></div>
+    <section class="firm-src"><h2>Where this comes from</h2><p>Most of this is common career advice in our own words. We checked these parts in December 2026:</p><ul>${[['LinkedIn: notes when you connect', 'https://www.linkedin.com/help/linkedin/answer/a563153'], ['LinkedIn: Open to Work', 'https://www.linkedin.com/help/linkedin/answer/a507508/let-recruiters-know-you-re-open-to-work'], ['Federal Trade Commission: job scams', 'https://consumer.ftc.gov/articles/job-scams'], ['University of Illinois: career conversations', 'https://careercenter.illinois.edu/informational_interviews']].map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener noreferrer">${t}<span class="sr"> (opens in a new tab)</span></a></li>`).join('')}</ul></section>`;
+  document.addEventListener('change', (e) => {
+    if (e.target.name !== 'meet') return;
+    done = e.target.checked ? [...new Set([...done, e.target.value])] : done.filter((x) => x !== e.target.value); keep();
+    $('#meetCount').innerHTML = count(); $('#meetFill').style.width = `${(done.length / all.length) * 100}%`;
+  });
+  return {
+    page, load, total: all.length,
+    refresh: () => { $('#meetList').innerHTML = list(); },
+    actions: {
+      'meet-group': (b) => { group = b.dataset.val; $('#meetList').innerHTML = list(); $(`[data-act=meet-group][data-val="${group}"]`).focus({ preventScroll: true }); },
+      'meet-copy': (b) => copyText(fillIn(MESSAGES.find((m) => m.id === b.dataset.id)), 'Copied. Paste it, then change the words in brackets.'),
+      'meet-jump': () => $('#build').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
+      'meet-link': (b) => { build.link = b.dataset.val; redraw('meet-link'); },
+      'meet-ask': (b) => { build.ask = b.dataset.val; redraw('meet-ask'); },
+      'meet-built': () => copyText(message(), message().includes('[') ? 'Copied. Fill in the words in brackets before you send it.' : 'Copied. Paste it and send it.'),
+      'meet-practice': () => { Object.assign(setups.coach, { mode: 'question', q: { tag: '', text: 'Introduce yourself to a recruiter you just met at an event.' }, step: 'ready', cat: '' }); go('coach'); },
+    },
+  };
+})();

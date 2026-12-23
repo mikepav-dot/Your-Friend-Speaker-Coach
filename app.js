@@ -84,7 +84,7 @@ const tagChip = (t) => `<span class="tag" data-i="${TAGS.indexOf(t)}">${esc(t)}<
 const lengthWarning = (sec) => `Runs ${plural(Math.max(1, Math.round(sec - A.LIMIT_SEC)), 'second')} over the 90-second limit. Cut about ${plural(Math.max(1, Math.ceil(((sec - A.LIMIT_SEC) / 60) * A.STORY_WPM)), 'word')}.`;
 
 /* ---------- Routing ---------- */
-const VIEWS = { home: renderHome, resume: renderResume, stories: renderStories, coach: renderCoach, ceo: renderCoach, progress: renderProgress, cards: () => { main.innerHTML = Deck.page(); }, companies: () => { main.innerHTML = Firms.page(); } };
+const VIEWS = { home: renderHome, resume: renderResume, stories: renderStories, coach: renderCoach, ceo: renderCoach, progress: renderProgress, cards: () => { main.innerHTML = Deck.page(); }, companies: () => { main.innerHTML = Firms.page(); }, meet: () => { main.innerHTML = Meet.page(); } };
 let view = 'home', firmScroll = 0; // where you were in the list of companies
 function route() {
   const next = location.hash.slice(1).split('/')[0], back = view === 'companies' && next === 'companies' && !$('#firms') && !Firms.isOpen();
@@ -141,6 +141,7 @@ function renderHome() {
         <li><b>Use Google Chrome or Microsoft Edge.</b> Recording works best there, on a computer. While you record, the browser sends your audio to its own speech service (Google or Microsoft) to make the transcript.</li></ul></section>
     <ol class="home">${steps.map((s, i) => `<li class="card ${i === next ? 'next' : ''}"><h2>${i + 1}. ${s.title}</h2><p>${s.text}</p><p class="done">${esc(s.done)}</p>
       <button class="btn ${i === next ? 'primary' : ''}" data-act="${s.act}">${s.label}</button></li>`).join('')}</ol>
+    <section class="card also"><div><h2>Struggling to get interviews?</h2><p>Create your own opportunities. See ${Meet.total} ways to meet people, and get help writing a message people want to answer.</p></div><button class="btn" data-act="go-meet">Start meeting people</button></section>
     <section class="card also"><div><h2>Have a resume?</h2><p>Upload the PDF and get questions about your own jobs, projects and numbers.</p></div><button class="btn" data-act="go-resume">${db.resume ? 'Open your resume questions' : 'Upload your resume'}</button></section>
     <section class="card also"><div><h2>Not sure where to apply?</h2><p>Read short, plain-English profiles of ${COMPANIES.length} accounting, consulting and finance firms.</p></div><button class="btn" data-act="go-companies">Explore companies</button></section>
     <section class="card also"><div><h2>Only have a minute?</h2><p>Flip through ${CARDS.length} flashcards on speaking, listening and leading.</p></div><button class="btn" data-act="go-cards">Open the flashcards</button></section>`;
@@ -805,8 +806,8 @@ PLEASE GIVE ME
 6. The one thing to work on in my next attempt, and two follow-up questions an interviewer might ask.`;
 }
 const copyPrompt = () => copyText(claudePrompt(db.attempts.find((x) => x.id === current)));
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into Claude.'); }
+async function copyText(text, done = 'Copied. Paste it into Claude.') {
+  try { await navigator.clipboard.writeText(text); toast(done); }
   catch {
     $('#copyBox').innerHTML = '<label class="field"><span>Your browser blocked copying. Press ⌘C on a Mac or Ctrl+C on Windows to copy this text.</span><textarea rows="10" readonly></textarea></label>';
     const t = $('#copyBox textarea'); t.value = text; t.focus(); t.select();
@@ -1161,7 +1162,7 @@ const actions = {
     if (!(await ask({ title: 'Remove all pasted questions?', body: 'Your attempts stay in Progress.', ok: 'Remove questions' }))) return;
     db.questions = db.questions.filter((q) => q.source !== 'claude'); save(); renderResume();
   },
-  ...Firms.actions, ...Name.actions, 'go-companies': () => go('companies'),
+  ...Firms.actions, ...Name.actions, ...Meet.actions, 'go-meet': () => go('meet'), 'go-companies': () => go('companies'),
   ...Deck.actions, 'go-cards': () => go('cards'),
   waves() { const off = document.body.classList.toggle('still'); try { localStorage.setItem('speaker-coach-still', off ? '1' : ''); } catch { /* only a preference */ } waveLabel(); },
   export: exportData,
@@ -1212,6 +1213,7 @@ window.addEventListener('keydown', (e) => { if (view === 'cards' && !e.altKey &&
 window.addEventListener('scroll', () => { if (view === 'companies' && $('#firms') && !Firms.isOpen()) firmScroll = scrollY; }, { passive: true });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-companies') { Firms.load(); if (view === 'companies') Firms.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-name') { Name.load(); if (!session) Name.refresh(); } });
+window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-meet') { Meet.load(); if (view === 'meet') Meet.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-cards') { Deck.load(); if (view === 'cards') Deck.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); if (!session && !$('dialog[open]') && !$('#fixText') && !$('#pasteQs')?.value) route(); } });
 window.addEventListener('beforeunload', (e) => { if (session || ($('#editor').open && editorState() !== editorStart)) e.preventDefault(); });

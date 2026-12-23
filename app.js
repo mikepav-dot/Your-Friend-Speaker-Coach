@@ -144,7 +144,7 @@ function renderHome() {
     <section class="card also"><div><h2>Struggling to get interviews?</h2><p>Create your own opportunities. See ${Meet.total} ways to meet people, and get help writing a message people want to answer.</p></div><button class="btn" data-act="go-meet">Start meeting people</button></section>
     <section class="card also"><div><h2>Have a resume?</h2><p>Upload the PDF and get questions about your own jobs, projects and numbers.</p></div><button class="btn" data-act="go-resume">${db.resume ? 'Open your resume questions' : 'Upload your resume'}</button></section>
     <section class="card also"><div><h2>Not sure where to apply?</h2><p>Read short, plain-English profiles of ${COMPANIES.length} places to work, from finance to tech, teaching and health care.</p></div><button class="btn" data-act="go-companies">Explore companies</button></section>
-    <section class="card also"><div><h2>Only have a minute?</h2><p>Flip through ${CARDS.length} flashcards on speaking, listening and leading.</p></div><button class="btn" data-act="go-cards">Open the flashcards</button></section>${Creator.card()}${Share.html()}`;
+    <section class="card also"><div><h2>Only have a minute?</h2><p>Flip through ${CARDS.length} flashcards on speaking, listening and leading.</p></div><button class="btn" data-act="go-cards">Open the flashcards</button></section>${Share.html()}${Creator.card()}`;
 }
 
 /* ---------- Resume ---------- */

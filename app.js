@@ -374,8 +374,11 @@ function renderCoach() {
   main.innerHTML = `${setup.step === 'pick' ? Guides.html(view) : Guides.bar(view)}
     ${stepBar(setup.step === 'pick' ? 1 : 2)}
     ${SR ? '' : '<p class="notice in">This browser has no speech recognition. Open this page in Google Chrome or Microsoft Edge on a computer to record.</p>'}
-    ${setup.step === 'pick' ? pickStep(setup, ceo) + (ceo ? '' : prepGuide()) : readyStep(setup, ceo)}`;
+    ${setup.step === 'pick' ? (ceo ? CEO_FIT : '') + pickStep(setup, ceo) + (ceo ? '' : prepGuide()) : readyStep(setup, ceo)}`;
 }
+/* Who CEO Mode is for, so people who are new to work are not confused by it. */
+const CEO_FIT = `<div class="versus fit"><section class="card yes"><h2>This mode is for you if…</h2><ul><li>You have worked on projects with other people.</li><li>You have had to explain a problem, a choice or a result.</li><li>You want to sound clear in front of a boss, a leader or a client.</li></ul></section>
+  <section class="card"><h2>New to work? Start with Coach.</h2><p>These prompts can feel confusing if you have not been in situations like them yet, and that is okay. Coach has everyday interview questions, and stories from school or a first job work well there.</p><button class="btn primary" data-act="go-coach">Go to Coach</button></section></div>`;
 /* Interview day advice, shown under the question list in the Coach. */
 const PREP = [
   ['The week before', ['<b>Read the job description again.</b> Underline the skills it repeats, and use those same words when they are true for you.', '<b>Research four things:</b> yourself, the job, the company and the industry. Start with the company’s About page and recent news.', '<b>Prepare three or four stories.</b> Match each one to a skill in the job description, and include one about a mistake and what you learned.', '<b>Look up your interviewer.</b> A shared school, city or interest gives you something real to talk about.']],

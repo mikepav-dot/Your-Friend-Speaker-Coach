@@ -80,19 +80,19 @@ const MESSAGES = [
 ];
 /* The message builder. "open" is the first line; {words} are the boxes the visitor fills in. */
 const LINKS = [
-  { key: 'school', name: 'Same school', look: 'Look at the Education part of their profile.', open: 'I saw that we have {school} in common, so I wanted to say hello.', boxes: [['school', 'Which school?', 'State University']] },
-  { key: 'place', name: 'Same hometown', look: 'Look under their name, and at where they went to school and first worked.', open: 'I noticed that you have ties to {place}. I do too, so your profile made me smile.', boxes: [['place', 'Which place?', 'Toledo']] },
-  { key: 'post', name: 'Something they posted', look: 'Scroll to Activity on their profile and really read one post.', open: 'I read your post about {post}. What stayed with me was {thought}.', boxes: [['post', 'What was the post about?', 'your first busy season'], ['thought', 'What stayed with you?', 'how you asked for help early']] },
-  { key: 'path', name: 'A path like mine', look: 'Look at their first few jobs. Did they change fields, or start where you are now?', open: 'I saw that you went from {from} to {to}. I am hoping to make a move like that, too.', boxes: [['from', 'Where did they start?', 'retail'], ['to', 'Where are they now?', 'auditing']] },
-  { key: 'friend', name: 'Someone we both know', look: 'LinkedIn shows the connections you share. Ask that person first if you can use their name.', open: '{friend} said you would be a great person to talk to.', boxes: [['friend', 'Who told you to write?', 'Professor Lee']] },
-  { key: 'event', name: 'An event', look: 'Think about talks, fairs and info sessions you went to.', open: 'I was at {event}, and I liked what you said about {said}.', boxes: [['event', 'Which event?', 'the fall career fair'], ['said', 'What did they talk about?', 'learning from mistakes']] },
-  { key: 'hobby', name: 'Same interest', look: 'Look at Volunteering, Interests and clubs on their profile.', open: 'I noticed that we both care about {hobby}. It is always nice to find someone else who does.', boxes: [['hobby', 'What do you both care about?', 'coaching youth soccer']] },
-  { key: 'work', name: 'Their work', look: 'Nothing in common yet? Pick one real thing they did, and say why you noticed it.', open: 'I was reading about your work on {work}, and I noticed it because {why}.', boxes: [['work', 'What did they work on?', 'helping small banks'], ['why', 'Why did you notice it?', 'my family runs a small shop']] },
+  { key: 'school', name: 'Same school', small: 'You went to the same place', look: 'Look at the Education part of their profile.', open: 'I saw that we have {school} in common, so I wanted to say hello.', boxes: [['school', 'Which school?', 'State University']] },
+  { key: 'place', name: 'Same hometown', small: 'You both know the same town', look: 'Look under their name, and at where they went to school and first worked.', open: 'I noticed that you have ties to {place}. I do too, so your profile made me smile.', boxes: [['place', 'Which place?', 'Toledo']] },
+  { key: 'post', name: 'Something they posted', small: 'You read it and liked it', look: 'Scroll to Activity on their profile and really read one post.', open: 'I read your post about {post}. What stayed with me was {thought}.', boxes: [['post', 'What was the post about?', 'your first busy season'], ['thought', 'What stayed with you?', 'how you asked for help early']] },
+  { key: 'path', name: 'A path like mine', small: 'They made a move you want to make', look: 'Look at their first few jobs. Did they change fields, or start where you are now?', open: 'I saw that you went from {from} to {to}. I am hoping to make a move like that, too.', boxes: [['from', 'Where did they start?', 'retail'], ['to', 'Where are they now?', 'auditing']] },
+  { key: 'friend', name: 'Someone we both know', small: 'A person told you to write', look: 'LinkedIn shows the connections you share. Ask that person first if you can use their name.', open: '{friend} said you would be a great person to talk to.', boxes: [['friend', 'Who told you to write?', 'Professor Lee']] },
+  { key: 'event', name: 'An event', small: 'You saw or met them there', look: 'Think about talks, fairs and info sessions you went to.', open: 'I was at {event}, and I liked what you said about {said}.', boxes: [['event', 'Which event?', 'the fall career fair'], ['said', 'What did they talk about?', 'learning from mistakes']] },
+  { key: 'hobby', name: 'Same interest', small: 'A club, a sport or a cause', look: 'Look at Volunteering, Interests and clubs on their profile.', open: 'I noticed that we both care about {hobby}. It is always nice to find someone else who does.', boxes: [['hobby', 'What do you both care about?', 'coaching youth soccer']] },
+  { key: 'work', name: 'Nothing in common yet', small: 'That is okay. We will use their work', look: 'Pick one real thing they did, and say why you noticed it.', open: 'I was reading about your work on {work}, and I noticed it because {why}.', boxes: [['work', 'What did they work on?', 'helping small banks'], ['why', 'Why did you notice it?', 'my family runs a small shop']] },
 ];
 const ASKS = [
-  { key: 'chat', name: 'A 15-minute chat', text: 'I would love to hear how you got started in {field}. Would you have 15 minutes for a Google Meet in the next two weeks? I am happy to work around your schedule.' },
-  { key: 'question', name: 'One question', text: 'May I ask you one question? {question} Even a one-line answer would help me a lot.' },
-  { key: 'connect', name: 'Just to connect', text: 'I am learning about {field} and would love to stay in touch.' },
+  { key: 'chat', name: 'A 15-minute chat', small: 'Hear how they got started', text: 'I would love to hear how you got started in {field}. Would you have 15 minutes for a Google Meet in the next two weeks? I am happy to work around your schedule.' },
+  { key: 'question', name: 'One question', small: 'The easiest one for them to answer', text: 'May I ask you one question? {question} Even a one-line answer would help me a lot.' },
+  { key: 'connect', name: 'Just to connect', small: 'Say hello and stay in touch', text: 'I am learning about {field} and would love to stay in touch.' },
 ];
 const EXAMPLES = [
   { who: 'You share a school', text: 'Hi Jordan,\n\nI saw that you studied at State University and were in the accounting club. I’m Maya, a junior there now, and I’m in the club, too.\n\nHow did you decide between audit and tax? I’m trying to choose, and I would love to hear what helped you. Would you have 15 minutes for a Google Meet next week?\n\nThank you,\nMaya', why: 'It names two real things they share, and the question is easy to answer.' },
@@ -114,9 +114,10 @@ const Meet = (() => {
   const pretty = (m) => esc(fillIn(m)).replace(/\[[^\]]+\]/g, (x) => `<mark>${x}</mark>`);
   const count = () => { const n = done.length; return `<b>${n} of ${all.length} done.</b> ${!n ? 'Pick one small thing and do it today.' : n < 5 ? 'You started. That is the hardest part.' : n < 15 ? 'Good work. Each one is a door you opened yourself.' : n < all.length ? 'Look at you go. People are getting to know your name.' : 'You did all of them. Now keep in touch with everyone you met.'}`; };
   const card = (g) => `<section class="card"><h3>${g.name}</h3><p>${g.intro}</p><div class="todo">${g.tips.map(([id, t, x]) => `<label><input type="checkbox" name="meet" value="${id}" ${done.includes(id) ? 'checked' : ''}><span><b>${t}</b> ${x}</span></label>`).join('')}</div></section>`;
-  /* One part at a time. The address says which one: #meet/ways/email is the Email ideas. */
-  const PARTS = [['start', 'Start today'], ['ways', 'Meet people'], ['build', 'Write a message'], ['finished', 'Examples'], ['messages', 'More messages'], ['hello', 'Make a plan']];
-  const at = () => { const [, p, g] = location.hash.split('/'), part = PARTS.some(([k]) => k === p) ? p : 'start'; return { part, group: part === 'ways' ? MEET.find((x) => x.key === g) || MEET[0] : null }; };
+  /* One part at a time. The address says which one: #meet/ways/email is the Email ideas, and #meet/write/ask is one question in the message builder. */
+  const PARTS = [['start', 'Start today'], ['ways', 'Meet people'], ['build', 'Write a message'], ['hello', 'Make a plan']];
+  const INSIDE = ['write', 'messages', 'finished']; // these open from “Write a message”
+  const at = () => { const [, p, g] = location.hash.split('/'), part = PARTS.some(([k]) => k === p) ? p : INSIDE.includes(p) ? 'build' : 'start'; return { part, inside: INSIDE.includes(p) ? p : '', id: g, group: part === 'ways' ? MEET.find((x) => x.key === g) || MEET[0] : null }; };
   /* Every screen in order. The ideas are split into one screen for each kind. */
   const SCREENS = PARTS.flatMap(([k, t]) => (k === 'ways' ? MEET.map((g) => [`ways/${g.key}`, g.name]) : [[k, t]]));
   const where = () => { const { part, group } = at(); return SCREENS.findIndex(([k]) => k === (group ? `ways/${group.key}` : part)); };
@@ -124,40 +125,61 @@ const Meet = (() => {
   const list = () => { const g = at().group; return `<nav class="kinds-nav" aria-label="Kind of idea">${MEET.map((x) => `<a class="chip" href="#meet/ways/${x.key}" ${x === g ? 'aria-current="page"' : ''}>${x.name}</a>`).join('')}</nav>
     <div class="meet-one">${card(g)}</div>
     <div class="meet-bar"><p id="meetCount" aria-live="polite">${count()}</p><div class="meter" aria-hidden="true"><i id="meetFill" style="width:${(done.length / all.length) * 100}%"></i></div></div>`; };
-  /* What you type in the builder is kept only until you close the page. */
-  const build = { link: 'school', ask: 'chat', v: {} };
+  /* The message builder asks one question per screen. What you type is kept only until you close the page. */
+  const build = { link: '', ask: '', v: {} }, ASK_STEPS = ['share', 'ask', 'them', 'you'];
   const linkNow = () => LINKS.find((l) => l.key === build.link), askNow = () => ASKS.find((a) => a.key === build.ask);
   const LABEL = { them: 'their name', who: 'who you are', field: 'field', question: 'your question', name: 'your name' };
-  const boxes = () => [['them', 'Their first name', 'Jordan'], ...linkNow().boxes, ['who', 'Who are you?', 'a junior studying finance'], build.ask === 'question' ? ['question', 'Your question', 'How did you choose between audit and tax?'] : ['field', 'What kind of work?', 'consulting']];
-  function message() {
-    const words = { ...build.v, name: Name.get() }, label = (k) => LABEL[k] || linkNow().boxes.find((b) => b[0] === k)[1].replace('?', '').toLowerCase();
-    const tidy = (k, s) => (k === 'question' ? s.replace(/([^.?!])$/, '$1?') : s.replace(/[.,]+$/, ''));
-    return `Hi {them},\n\n${linkNow().open} I’m {name}, {who}.\n\n${askNow().text}\n\nThank you,\n{name}`.replace(/\{(\w+)\}/g, (x, k) => { const s = (words[k] || '').replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim(); return s ? tidy(k, s) : `[${label(k)}]`; });
+  const boxes = (step) => (step === 'them' ? [['them', 'Their first name', 'Jordan'], ...linkNow().boxes]
+    : [...(Name.get() ? [] : [['name', 'Your first name', 'Maya']]), ['who', 'Who are you, in a few words?', 'a junior studying finance'], build.ask === 'question' ? ['question', 'What do you want to ask?', 'How did you choose between audit and tax?'] : ['field', 'What kind of work do you want?', 'consulting']]);
+  function fill(text) {
+    const words = { ...build.v, name: Name.get() || build.v.name }, label = (k) => LABEL[k] || linkNow().boxes.find((b) => b[0] === k)[1].replace('?', '').toLowerCase();
+    const tidy = (k, x) => (k === 'question' ? x.replace(/([^.?!])$/, '$1?') : x.replace(/[.,]+$/, ''));
+    return text.replace(/\{(\w+)\}/g, (x, k) => { const w = (words[k] || '').replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim(); return w ? tidy(k, w) : `[${label(k)}]`; });
   }
+  const message = () => fill(`Hi {them},\n\n${linkNow().open} I’m {name}, {who}.\n\n${askNow().text}\n\nThank you,\n{name}`);
+  const part = (step) => fill(step === 'them' ? `Hi {them},\n\n${linkNow().open}` : `I’m {name}, {who}.\n\n${askNow().text}\n\nThank you,\n{name}`);
   const mark = (s) => esc(s).replace(/\[[^\]]+\]/g, (x) => `<mark>${x}</mark>`);
-  const result = () => { const m = message(), left = new Set(m.match(/\[[^\]]+\]/g)).size; return `<p class="msg-text">${mark(m)}</p><p class="muted">${left ? `${plural(left, 'blank')} left to fill in.` : 'Read it out loud once. If it does not sound like you, change it.'} ${m.length} characters. ${m.length > 200 ? 'Send it as an email or a LinkedIn message. It is too long for the note on a free connection request.' : 'It fits in a LinkedIn connection note.'}</p>`; };
-  const pick = (list, act, on) => list.map((x) => `<button class="chip" data-act="${act}" data-val="${x.key}" aria-pressed="${x.key === on}">${x.name}</button>`).join('');
-  const maker = () => `<div class="maker-in"><div><h3>1. What do you have in common?</h3><div class="chips" role="group" aria-label="What you have in common">${pick(LINKS, 'meet-link', build.link)}</div><p class="look"><b>Where to look:</b> ${linkNow().look}</p>
-      <h3>2. What would you like?</h3><div class="chips" role="group" aria-label="What you would like">${pick(ASKS, 'meet-ask', build.ask)}</div>
-      <h3>3. Fill in the blanks</h3><div class="blanks">${boxes().map(([k, l, eg]) => `<label><span>${l}</span><input name="mb-${k}" data-k="${k}" value="${esc(build.v[k] || '')}" placeholder="${esc(eg)}" maxlength="160" autocomplete="off"></label>`).join('')}</div></div>
-    <div class="made"><h3>Your message</h3><div id="made">${result()}</div><button class="btn primary big" data-act="meet-built">Copy my message</button></div></div>`;
-  const redraw = (act) => { $('#maker').innerHTML = maker(); $(`#maker [data-act=${act}][aria-pressed=true]`).focus({ preventScroll: true }); };
-  document.addEventListener('input', (e) => { const k = e.target.dataset?.k; if (!k || !e.target.closest('#maker')) return; build.v[k] = e.target.value; $('#made').innerHTML = result(); });
+  const tiles = (list, act, on) => `<div class="pick-grid two-line">${list.map((x) => `<button class="pick-tile" data-act="${act}" data-val="${x.key}" aria-pressed="${x.key === on}"><b>${x.name}</b><small>${x.small}</small></button>`).join('')}</div>`;
+  /* The question to show. A question that needs an earlier answer sends you to that one first. */
+  const stepNow = () => { const s = at().id || 'share'; return !build.link ? 'share' : s === 'share' ? s : !build.ask ? 'ask' : [...ASK_STEPS, 'done'].includes(s) ? s : 'share'; };
+  const form = (step) => `<form class="card maker" id="maker" data-step="${step}"><div class="blanks">${boxes(step).map(([k, l, eg]) => `<label><span>${l}</span><input name="mb-${k}" data-k="${k}" value="${esc(build.v[k] || '')}" placeholder="Example: ${esc(eg)}" maxlength="160" autocomplete="off"></label>`).join('')}</div>
+      <button class="btn primary big" type="submit">${step === 'them' ? 'Next' : 'See my message'}</button></form>
+    <div class="so-far"><h3>${step === 'them' ? 'How it starts' : 'How it ends'}</h3><p class="msg-text" id="soFar">${mark(part(step))}</p></div>`;
+  const ASKED = {
+    share: () => ['What do you share with this person?', 'Pick one. It gives you an easy first line.', tiles(LINKS, 'meet-link', build.link)],
+    ask: () => ['What would you like from them?', `Pick one. ${Guides.tip('meet')}`, tiles(ASKS, 'meet-ask', build.ask)],
+    them: () => ['Tell me about them.', `<b>Where to look:</b> ${linkNow().look}`, form('them')],
+    you: () => ['Now, tell me about you.', 'A few words are enough.', form('you')],
+    done: () => {
+      const m = message(), gap = ['them', 'you'].find((k) => /\[/.test(part(k)));
+      return gap ? ['Almost done.', 'The yellow words still need to be filled in.', `<div class="made"><p class="msg-text">${mark(m)}</p><a class="btn big" href="#meet/write/${gap}">Fill in the yellow words</a><button class="btn big plain" data-act="meet-built">Copy it anyway</button></div>`]
+        : ['Your message is ready.', 'Read it out loud once. If it does not sound like you, change it.', `<div class="made"><p class="msg-text">${mark(m)}</p><button class="btn big" data-act="meet-built">Copy my message</button><p class="fits">${m.length > 200 ? 'Then paste it into an email or a LinkedIn message. It is too long for the note on a free connection request.' : 'Then paste it into LinkedIn. It is short enough for a connection note.'}</p></div>`];
+    },
+  };
+  const writing = () => {
+    const step = stepNow(), i = ASK_STEPS.indexOf(step), [title, text, body] = ASKED[step](), back = step === 'done' ? 'you' : ASK_STEPS[i - 1];
+    return `<div class="write"><div class="write-top"><span class="step-n">${step === 'done' ? (/\[/.test(message()) ? 'Nearly there' : 'Finished') : `Question ${i + 1} of 4`}</span><a class="btn" href="#meet/build">Close</a></div><div class="write-bar" aria-hidden="true">${ASK_STEPS.map((_, n) => `<i class="${step === 'done' || n <= i ? 'on' : ''}"></i>`).join('')}</div>
+      <h1 class="step-h" tabindex="-1">${title}</h1><p class="sub">${text}</p>${body}<div id="copyBox"></div>
+      <div class="step-foot"><a class="btn big" href="#meet/${back ? `write/${back}` : 'build'}">Back</a>${step === 'done' ? '<button class="btn big" data-act="meet-new">Write to someone else</button>' : ''}</div></div>`;
+  };
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.k, f = e.target.closest('#maker'); if (!k || !f) return; build.v[k] = e.target.value; $('#soFar').innerHTML = mark(part(f.dataset.step)); });
+  document.addEventListener('submit', (e) => { if (e.target.id !== 'maker') return; e.preventDefault(); location.hash = `#meet/write/${e.target.dataset.step === 'them' ? 'you' : 'done'}`; });
   const h = (title, text) => `<h2 class="meet-h step-h" tabindex="-1">${title}</h2><p class="sub">${text}</p>`;
   const SHOW = {
     start: () => `<section class="meet-start"><h2 class="step-h" tabindex="-1">No interviews yet? Do these three things today.</h2><ol>
-      <li><b>Message one person</b><span>Our message builder helps you. It takes a few minutes.</span></li>
+      <li><b>Message one person</b><span>Answer four quick questions and we write it with you.</span></li>
       <li><b>Tell one person you know</b><span>Say exactly what job you are looking for.</span></li>
-      <li><b>Find one event to go to</b><span>On campus, online or in your town.</span></li></ol><a class="btn primary big" href="#meet/build">Write a message now</a></section>`,
+      <li><b>Find one event to go to</b><span>On campus, online or in your town.</span></li></ol><a class="btn primary big" href="#meet/write">Write a message now</a></section>`,
     ways: () => `${h('Ways to meet people', 'Tick what you have done. You do not need them all, and you can start anywhere.')}<div id="meetList">${list()}</div>`,
-    build: () => `${h('Write a message people want to answer', 'Find one real thing that connects you, say it first, and then ask for something small.')}<p class="meet-tip"><b>Tip:</b> ${Guides.tip('meet')}</p>
-    <section class="card maker" id="maker" aria-label="Message builder">${maker()}</section>`,
+    build: () => `${h('Who do you want to write to?', 'Pick one. We help you with the words.')}
+    <section class="meet-start write-new"><h3>Someone new</h3><p>Answer four quick questions, and we put the message together for you.</p><a class="btn primary big" href="#meet/write${build.link ? '/them">Keep going with my message' : '">Start my message'}</a></section>
+    <h3 class="meet-sub">Or copy one that is ready</h3>
+    <div class="pick-grid">${MESSAGES.map((m) => `<a class="pick-tile" href="#meet/messages/${m.id}">${m.title}</a>`).join('')}<a class="pick-tile any" href="#meet/finished">Show me good examples</a></div>`,
     finished: () => `${h('What a good message looks like', 'These people are made up. Borrow the idea, not the words, and only say things that are true.')}
     <div class="versus"><section class="card"><h3>Easy to ignore</h3><p>“Hi, I am looking for a job. Please see my resume and let me know if you have any openings.”</p><p class="muted">It could go to anyone, and it asks for a lot.</p></section><section class="card yes"><h3>Easy to answer</h3><p>“Hi Jordan, I saw that you were in the accounting club at State University. I’m in it now! How did you choose between audit and tax?”</p><p class="muted">It could only be for Jordan, and it takes a minute to answer.</p></section></div>
     <div class="egs">${EXAMPLES.map((x) => `<section class="card"><h4>${x.who}</h4><p class="msg-text">${esc(x.text)}</p><p><b>Why it works:</b> ${x.why}</p></section>`).join('')}</div>
     <section class="card keep"><h3>Turn one message into a real connection</h3><ol><li><b>Answer fast.</b> When they reply, write back within a day and say thank you.</li><li><b>Do what they said.</b> Read the book or try the tip, then tell them how it went.</li><li><b>Give something back.</b> Share an article they would like, or congratulate them on good news.</li><li><b>Say hello when you need nothing.</b> A short note every couple of months keeps it real.</li></ol></section>`,
-    messages: () => `${h('Messages for every step', 'Open the one you need, then change the marked words so it sounds like you.')}
-    <div class="msgs">${MESSAGES.map((m, i) => `<details class="msg" ${i ? '' : 'open'}><summary>${m.title}</summary><div><p class="muted">${m.when}</p><p class="msg-text">${pretty(m)}</p><button class="btn primary" data-act="meet-copy" data-id="${m.id}">Copy this message</button></div></details>`).join('')}</div>`,
+    messages: () => { const m = MESSAGES.find((x) => x.id === at().id); return m ? `${h(m.title, m.when)}<div class="made"><p class="msg-text">${pretty(m)}</p><button class="btn big" data-act="meet-copy" data-id="${m.id}">Copy this message</button><p class="fits">Change the yellow words before you send it.</p></div>` : SHOW.build(); },
     hello: () => `${h('Practice, then make a plan', 'Say hello out loud a few times here, and the real one will feel easier.')}<section class="firm-try" id="hello"><div><h2>Feeling shy? Practice your hello.</h2><p>Say your name, what you do, what you are looking for, and ask a question. Do it here three times, and the real one will feel easier.</p></div><button class="btn" data-act="meet-practice">Practice your hello</button></section>
     <div class="meet-two" id="more"><section class="card"><h3>What to ask in a 15-minute chat</h3><ul>${CHAT_ASK.map((q) => `<li>${q}</li>`).join('')}</ul><p>Listen more than you talk, and end on time.</p></section>
       <section class="card"><h3>A simple week</h3><dl class="week">${WEEK.map(([d, t]) => `<div><dt>${d}</dt><dd>${t}</dd></div>`).join('')}</dl></section>
@@ -167,9 +189,10 @@ const Meet = (() => {
   };
   function page() {
     if (Guides.intro('meet') && !location.hash.includes('/')) return Guides.html('meet');
-    const { part } = at(), i = PARTS.findIndex(([k]) => k === part);
+    const { part, inside } = at(), i = PARTS.findIndex(([k]) => k === part);
+    if (inside === 'write') return writing();
     return `${Guides.intro('meet') ? '' : Guides.html('meet')}<nav class="meet-parts" aria-label="Steps"><ol>${PARTS.map(([k, t]) => `<li><a href="#meet/${k}" ${k === part ? 'aria-current="step"' : ''}>${t}</a></li>`).join('')}</ol><p>Step ${i + 1} of ${PARTS.length}: <b>${PARTS[i][1]}</b></p></nav>
-    <div class="meet-step">${SHOW[part]()}</div><div id="copyBox"></div>${foot()}`;
+    <div class="meet-step">${SHOW[inside || part]()}</div><div id="copyBox"></div>${inside ? '<div class="step-foot"><a class="btn big" href="#meet/build">Back to all messages</a></div>' : foot()}`;
   }
   document.addEventListener('change', (e) => {
     if (e.target.name !== 'meet') return;
@@ -181,9 +204,10 @@ const Meet = (() => {
     refresh: () => { if ($('#meetList')) $('#meetList').innerHTML = list(); },
     actions: {
       'meet-copy': (b) => copyText(fillIn(MESSAGES.find((m) => m.id === b.dataset.id)), 'Copied. Paste it, then change the words in brackets.'),
-      'meet-link': (b) => { build.link = b.dataset.val; redraw('meet-link'); },
-      'meet-ask': (b) => { build.ask = b.dataset.val; redraw('meet-ask'); },
-      'meet-built': () => copyText(message(), message().includes('[') ? 'Copied. Fill in the words in brackets before you send it.' : 'Copied. Paste it and send it.'),
+      'meet-link': (b) => { build.link = b.dataset.val; location.hash = '#meet/write/ask'; },
+      'meet-ask': (b) => { build.ask = b.dataset.val; location.hash = '#meet/write/them'; },
+      'meet-new': () => { const { name, who, field } = build.v; Object.assign(build, { link: '', ask: '', v: { name, who, field } }); location.hash = '#meet/write/share'; },
+      'meet-built': () => copyText(message(), message().includes('[') ? 'Copied. Fill in the yellow words, now in brackets, before you send it.' : 'Copied. Paste it and send it.'),
       'meet-practice': () => { Object.assign(setups.coach, { mode: 'question', q: { tag: '', text: 'Introduce yourself to a recruiter you just met at an event.' }, step: 'ready', cat: '' }); go('coach'); },
     },
   };

@@ -19,7 +19,7 @@ A first visit takes four short screens: what this is, your first name (optional)
 - **CEO Mode:** for people with some real work experience. 60 prompts in six topics, for presentations and executive answers. Measures pauses, and checks for linking, business impact, trade-offs and structure.
 - **Resume:** upload a PDF to get questions about your own jobs, projects and numbers.
 - **Companies:** plain-English profiles of 201 places to work, from accounting, consulting and finance to IT, cybersecurity, computer science, medicine, research labs, engineering, education, public service and media: what they do, how they make money, what they value, what the interview is like and what to ask. Every profile links its sources. Pick what you like, then the kind of work, and see the matches. Search, save a list, then practice “Why this company?”.
-- **Get Interviews:** a tick-off list of ways to meet people and earn referrals, a message builder that starts from what you have in common, messages to copy, and a simple weekly plan.
+- **Get Interviews:** a tick-off list of ways to meet people and earn referrals, a message builder that asks four quick questions, one per screen, messages to copy, and a simple weekly plan.
 - **Flashcards:** 42 short stories and tips on speaking, listening and leading. Flip a card, then sort it into "Got it" or "Still learning".
 - **Progress:** charts of filler words, duration and structure over time.
 

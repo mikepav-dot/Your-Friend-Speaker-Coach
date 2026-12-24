@@ -6,7 +6,7 @@ const Share = (() => {
   const enc = encodeURIComponent, link = (href, name, cls = '') => `<a class="btn ${cls}" href="${href}" target="_blank" rel="noopener noreferrer">${name}<span class="sr"> (opens in a new tab)</span></a>`;
   let thoughts = ''; // kept only until the page closes
   const html = () => `<section class="share" id="share" aria-label="Share and give your thoughts">
-      <div class="share-top"><img src="logo.svg?v=28" alt="" width="150" height="150"><div><h2>Did this help you? Share it with a friend.</h2>
+      <div class="share-top"><img src="logo.svg?v=29" alt="" width="150" height="150"><div><h2>Did this help you? Share it with a friend.</h2>
         <p>Somebody you know probably has an interview coming up.</p>
         <div class="row">${navigator.share ? '<button class="btn pop" data-act="share-send">Send to a friend</button>' : ''}<button class="btn ${navigator.share ? '' : 'pop'}" data-act="share-copy">Copy the link</button>${link(`https://www.linkedin.com/sharing/share-offsite/?url=${enc(URL_)}`, 'Share on LinkedIn')}<a class="btn" href="mailto:?subject=${enc('A free way to practice for interviews')}&body=${enc(`${TEXT}\n\n${URL_}`)}">Email a friend</a></div></div></div>
       <details class="thoughts"><summary>Give me your thoughts</summary><label class="sr" for="thoughts">Your thoughts</label><p id="thoughtsWhy">What helped you? What was confusing? What should we add next? Be honest, because that is how it gets better.</p>

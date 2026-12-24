@@ -496,6 +496,7 @@ function beginRecording(me) {
   $('.recording').classList.remove('counting');
   $('.breath').remove(); $('#posture').remove();
   $('.steps').outerHTML = stepBar(3);
+  $('.recording').insertAdjacentHTML('afterbegin', '<p class="eye-cue"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#fffdf9" stroke="#15323e" stroke-width="3" d="M3 26c10-17 32-17 42 0-10 15-32 15-42 0Z"/><circle cx="24" cy="24" r="9" fill="#17677f"/><circle cx="24" cy="24" r="4.5" fill="#15323e"/><circle cx="27" cy="21" r="2" fill="#fff"/></svg><span><b>Hold eye contact.</b> Look at your camera, not at your words.</span></p>');
   $('.recording').classList.add('on');
   $('#state').textContent = 'Recording';
   $('#recBtns').innerHTML = '<button class="btn" data-act="cancel">Discard</button><button class="btn danger big" data-act="stop">Stop and score</button>';

@@ -1,6 +1,8 @@
 /* The company profiles. Facts, values and interview notes come from the pages in "sources", last checked on CHECKED.
    "likes" and "ask" are our own suggestions. To update a firm, change the words, check its sources and change CHECKED. */
 const CHECKED = 'December 2026';
+// Rounded down to the nearest ten, so “170+” is always true and grows by itself when companies are added.
+const firmsPlus = () => `${Math.floor(COMPANIES.length / 10) * 10}+`;
 const COMPANIES = [
   { id: 'deloitte', name: 'Deloitte', group: 'Big Four', likes: ['numbers', 'tech', 'puzzles'],
     line: 'The biggest of the Big Four. It checks companies’ books, and also advises them on almost everything else.',

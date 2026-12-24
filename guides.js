@@ -21,8 +21,8 @@ const Guides = (() => {
       lead: 'Learn one small idea at a time about speaking, listening and leading.',
       steps: ['Read the card. Some are short stories and some are tips.', 'Say what you think the lesson is <b>out loud</b>, then flip the card to check.', 'Choose “Got it” or “Still learning”. The ones you are still learning wait for you in their own pile.'],
       tip: 'Try one card a day, and use its idea in a real conversation.' },
-    companies: { page: 'Companies', head: 'Find a place that fits you.', name: 'Omar', job: 'I know the companies.',
-      lead: 'Learn what each company really does, in plain words, before you apply or interview.',
+    companies: { page: 'Companies', get head() { return `<span class="big-n">${firmsPlus()}</span> companies to choose from.`; }, get extra() { return `${firmsPlus()} to choose from`; }, name: 'Omar', job: 'I know the companies.',
+      lead: 'Find a place that fits you. Learn what each company really does, in plain words, before you apply or interview.',
       steps: ['Choose what you like, such as numbers or technology, to see companies that may suit you.', 'Open a company and read what it does, how it makes money and what it values.', 'Save the ones you like, then <b>practice saying why you want to work there</b>.'],
       tip: 'In the interview, name one true thing about the company and link it to your own story.' },
     meet: { page: 'Get Interviews', head: 'Create your own opportunities.', name: 'Leo', job: 'I help you meet people.',
@@ -110,7 +110,7 @@ const Guides = (() => {
   function inner(id) {
     const g = GUIDES[id];
     return hidden.includes(id)
-      ? `<section class="guide-bar" aria-label="${g.page}"><h1>${g.page}</h1><button class="guide-min" data-act="guide" data-id="${id}" aria-expanded="false">${draw(id)}<span>Ask ${g.name} how this works</span></button></section>`
+      ? `<section class="guide-bar" aria-label="${g.page}"><h1>${g.page}${g.extra ? `<span class="bar-n">${g.extra}</span>` : ''}</h1><button class="guide-min" data-act="guide" data-id="${id}" aria-expanded="false">${draw(id)}<span>Ask ${g.name} how this works</span></button></section>`
       : `<section class="guide" aria-label="How this page works">${TIDE}<div class="say"><h1>${g.page}</h1><h2>${g.head}</h2><p class="hi"><b>Hi${Name.get() ? ` ${esc(Name.get())}` : ''}, I’m ${g.name}. ${g.job}</b> ${g.lead}</p><ol>${g.steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol><p class="host-tip"><b>Tip:</b> ${g.tip}</p>
         <button class="btn sm" data-act="guide" data-id="${id}" aria-expanded="true">Got it, hide this</button></div><div class="host">${draw(id, true)}</div></section>`;
   }

@@ -409,3 +409,4 @@ nav.meet-parts { display: block; order: 0; width: auto; margin: 0 0 24px; paddin
 .star.popped svg { animation: pop .45s ease-out; } .star.popped span { animation: settle .3s ease-out; } @keyframes pop { 40% { transform: scale(1.45) rotate(-10deg); } } @keyframes settle { from { opacity: 0; filter: blur(4px); } }
 @media (max-width: 700px) { .dock { margin: 0 -18px -22px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); } }
 .stage.recording { min-height: calc(100dvh - 130px); } .dock { margin-top: auto; }
+.big-n { display: block; font-size: 1.9em; line-height: 1; color: var(--pop); } .bar-n { display: inline-block; margin-left: 16px; padding: 5px 16px; border-radius: 999px; background: var(--pop); color: #15323e; font-size: 20px; vertical-align: middle; } @media (max-width: 760px) { .bar-n { margin: 8px 0 0; display: table; } }

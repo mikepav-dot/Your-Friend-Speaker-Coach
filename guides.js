@@ -21,11 +21,11 @@ const Guides = (() => {
       lead: 'Learn one small idea at a time about speaking, listening and leading.',
       steps: ['Read the card. Some are short stories and some are tips.', 'Say what you think the lesson is <b>out loud</b>, then flip the card to check.', 'Choose “Got it” or “Still learning”. The ones you are still learning wait for you in their own pile.'],
       tip: 'Try one card a day, and use its idea in a real conversation.' },
-    companies: { page: 'Companies', get head() { return `<span class="big-n">${firmsPlus()}</span> companies to choose from.`; }, get extra() { return `${firmsPlus()} to choose from`; }, name: 'Omar', job: 'I know the companies.',
+    companies: { flow: true, page: 'Companies', get head() { return `<span class="big-n">${firmsPlus()}</span> companies to choose from.`; }, get extra() { return `${firmsPlus()} to choose from`; }, name: 'Omar', job: 'I know the companies.',
       lead: 'Find a place that fits you. Learn what each company really does, in plain words, before you apply or interview.',
       steps: ['Choose what you like, such as numbers or technology, to see companies that may suit you.', 'Open a company and read what it does, how it makes money and what it values.', 'Save the ones you like, then <b>practice saying why you want to work there</b>.'],
       tip: 'In the interview, name one true thing about the company and link it to your own story.' },
-    meet: { page: 'Get Interviews', head: 'Create your own opportunities.', name: 'Leo', job: 'I help you meet people.',
+    meet: { flow: true, page: 'Get Interviews', head: 'Create your own opportunities.', name: 'Leo', job: 'I help you meet people.',
       lead: 'The best chances often come from people, not job posts. You never know what one hello can lead to.',
       steps: ['Choose one idea from the list and <b>do it today</b>. Small counts.', 'Find something you share with a person, and <b>write them a short message</b> with our builder.', 'Tick it off, then do one more tomorrow. <b>Do not be shy.</b> Most people like to help.'],
       tip: 'Ask people for advice, not for a job. Advice is easy to give, and it often leads to more.' },
@@ -107,12 +107,14 @@ const Guides = (() => {
     hidden = hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id];
     try { localStorage.setItem(KEY, JSON.stringify(hidden)); } catch { /* only a preference */ }
   }
+  const hide = (id) => { if (!hidden.includes(id)) toggle(id); };
+  /* A page with "flow" opens with only its main idea. Continue then shows the page one step at a time. */
   function inner(id) {
     const g = GUIDES[id];
     return hidden.includes(id)
       ? `<section class="guide-bar" aria-label="${g.page}"><h1>${g.page}${g.extra ? `<span class="bar-n">${g.extra}</span>` : ''}</h1><button class="guide-min" data-act="guide" data-id="${id}" aria-expanded="false">${draw(id)}<span>Ask ${g.name} how this works</span></button></section>`
-      : `<section class="guide" aria-label="How this page works">${TIDE}<div class="say"><h1>${g.page}</h1><h2>${g.head}</h2><p class="hi"><b>Hi${Name.get() ? ` ${esc(Name.get())}` : ''}, I’m ${g.name}. ${g.job}</b> ${g.lead}</p><ol>${g.steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol><p class="host-tip"><b>Tip:</b> ${g.tip}</p>
-        <button class="btn sm" data-act="guide" data-id="${id}" aria-expanded="true">Got it, hide this</button></div><div class="host">${draw(id, true)}</div></section>`;
+      : `<section class="guide" aria-label="How this page works">${TIDE}<div class="say"><h1>${g.page}</h1><h2>${g.head}</h2><p class="hi"><b>Hi${Name.get() ? ` ${esc(Name.get())}` : ''}, I’m ${g.name}. ${g.job}</b> ${g.lead}</p>${g.flow ? `<button class="btn pop st-go" data-act="guide" data-id="${id}" aria-expanded="true">Continue</button></div>` : `<ol>${g.steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol><p class="host-tip"><b>Tip:</b> ${g.tip}</p>
+        <button class="btn sm" data-act="guide" data-id="${id}" aria-expanded="true">Got it, hide this</button></div>`}<div class="host">${draw(id, true)}</div></section>`;
   }
-  return { face: draw, html: (id) => `<div id="guide">${inner(id)}</div>`, inner, toggle, bar: (id) => `<section class="guide-bar"><h1>${GUIDES[id].page}</h1></section>`, note: (id, text) => `<div class="guide-note">${draw(id)}<p>${text}</p></div>` };
+  return { face: draw, html: (id) => `<div id="guide">${inner(id)}</div>`, inner, toggle, hide, intro: (id) => !!GUIDES[id].flow && !hidden.includes(id), tip: (id) => GUIDES[id].tip, bar: (id) => `<section class="guide-bar"><h1>${GUIDES[id].page}</h1></section>`, note: (id, text) => `<div class="guide-note">${draw(id)}<p>${text}</p></div>` };
 })();

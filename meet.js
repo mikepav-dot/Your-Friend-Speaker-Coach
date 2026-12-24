@@ -106,7 +106,7 @@ const CHAT_ASK = ['How did you get your first job in this field?', 'What does a 
 
 const Meet = (() => {
   const KEY = 'speaker-coach-meet', all = MEET.flatMap((g) => g.tips.map((t) => t[0]));
-  let done = [], group = '';
+  let done = [];
   const load = () => { done = []; try { const s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s)) done = s.filter((id) => all.includes(id)); } catch { /* start fresh */ } };
   load();
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch { toast('Your browser would not save this. Your ticks last until you close the page.'); } };
@@ -114,11 +114,16 @@ const Meet = (() => {
   const pretty = (m) => esc(fillIn(m)).replace(/\[[^\]]+\]/g, (x) => `<mark>${x}</mark>`);
   const count = () => { const n = done.length; return `<b>${n} of ${all.length} done.</b> ${!n ? 'Pick one small thing and do it today.' : n < 5 ? 'You started. That is the hardest part.' : n < 15 ? 'Good work. Each one is a door you opened yourself.' : n < all.length ? 'Look at you go. People are getting to know your name.' : 'You did all of them. Now keep in touch with everyone you met.'}`; };
   const card = (g) => `<section class="card"><h3>${g.name}</h3><p>${g.intro}</p><div class="todo">${g.tips.map(([id, t, x]) => `<label><input type="checkbox" name="meet" value="${id}" ${done.includes(id) ? 'checked' : ''}><span><b>${t}</b> ${x}</span></label>`).join('')}</div></section>`;
-  const PARTS = [['ways', `${all.length} ways to meet people`], ['build', 'Write a message'], ['finished', 'Finished examples'], ['messages', 'Messages for every step'], ['hello', 'Practice your hello'], ['more', 'Chat questions and weekly plan']];
-  const next = (to, text) => `<button class="btn meet-next" data-act="meet-jump" data-to="${to}"><span>Keep going: <b>${text}</b></span><i aria-hidden="true">↓</i></button>`;
-  const list = () => `<div class="chips" role="group" aria-label="Kind of idea">${[['', 'All ideas'], ...MEET.map((g) => [g.key, g.name])].map(([k, n]) => `<button class="chip" data-act="meet-group" data-val="${k}" aria-pressed="${group === k}">${n}</button>`).join('')}</div>
-    <div class="meet-bar"><p id="meetCount" aria-live="polite">${count()}</p><div class="meter" aria-hidden="true"><i id="meetFill" style="width:${(done.length / all.length) * 100}%"></i></div></div>
-    ${group ? `<div class="meet-one">${card(MEET.find((g) => g.key === group))}</div>` : `<div class="meet-groups"><div>${MEET.slice(0, 3).map(card).join('')}</div><div>${MEET.slice(3).map(card).join('')}</div></div>`}`;
+  /* One part at a time. The address says which one: #meet/ways/email is the Email ideas. */
+  const PARTS = [['start', 'Start today'], ['ways', 'Meet people'], ['build', 'Write a message'], ['finished', 'Examples'], ['messages', 'More messages'], ['hello', 'Make a plan']];
+  const at = () => { const [, p, g] = location.hash.split('/'), part = PARTS.some(([k]) => k === p) ? p : 'start'; return { part, group: part === 'ways' ? MEET.find((x) => x.key === g) || MEET[0] : null }; };
+  /* Every screen in order. The ideas are split into one screen for each kind. */
+  const SCREENS = PARTS.flatMap(([k, t]) => (k === 'ways' ? MEET.map((g) => [`ways/${g.key}`, g.name]) : [[k, t]]));
+  const where = () => { const { part, group } = at(); return SCREENS.findIndex(([k]) => k === (group ? `ways/${group.key}` : part)); };
+  const foot = () => { const i = where(), b = SCREENS[i - 1], n = SCREENS[i + 1]; return `<div class="step-foot">${b ? `<a class="btn big" href="#meet/${b[0]}">Back</a>` : ''}${n ? `<a class="btn primary big" href="#meet/${n[0]}">Next: ${n[1]}</a>` : '<a class="btn big" href="#meet/start">Back to the start</a>'}</div>`; };
+  const list = () => { const g = at().group; return `<nav class="kinds-nav" aria-label="Kind of idea">${MEET.map((x) => `<a class="chip" href="#meet/ways/${x.key}" ${x === g ? 'aria-current="page"' : ''}>${x.name}</a>`).join('')}</nav>
+    <div class="meet-one">${card(g)}</div>
+    <div class="meet-bar"><p id="meetCount" aria-live="polite">${count()}</p><div class="meter" aria-hidden="true"><i id="meetFill" style="width:${(done.length / all.length) * 100}%"></i></div></div>`; };
   /* What you type in the builder is kept only until you close the page. */
   const build = { link: 'school', ask: 'chat', v: {} };
   const linkNow = () => LINKS.find((l) => l.key === build.link), askNow = () => ASKS.find((a) => a.key === build.ask);
@@ -138,27 +143,34 @@ const Meet = (() => {
     <div class="made"><h3>Your message</h3><div id="made">${result()}</div><button class="btn primary big" data-act="meet-built">Copy my message</button></div></div>`;
   const redraw = (act) => { $('#maker').innerHTML = maker(); $(`#maker [data-act=${act}][aria-pressed=true]`).focus({ preventScroll: true }); };
   document.addEventListener('input', (e) => { const k = e.target.dataset?.k; if (!k || !e.target.closest('#maker')) return; build.v[k] = e.target.value; $('#made').innerHTML = result(); });
-  const page = () => `${Guides.html('meet')}
-    <nav class="meet-parts" aria-label="On this page"><b>On this page</b><ol>${PARTS.map(([to, t]) => `<li><button data-act="meet-jump" data-to="${to}">${t}</button></li>`).join('')}</ol></nav>
-    <section class="meet-start"><h2>No interviews yet? Do these three things today.</h2><ol>
-      <li><b>Message one person</b><span>Use the message builder on this page. It takes a few minutes.</span></li>
+  const h = (title, text) => `<h2 class="meet-h step-h" tabindex="-1">${title}</h2><p class="sub">${text}</p>`;
+  const SHOW = {
+    start: () => `<section class="meet-start"><h2 class="step-h" tabindex="-1">No interviews yet? Do these three things today.</h2><ol>
+      <li><b>Message one person</b><span>Our message builder helps you. It takes a few minutes.</span></li>
       <li><b>Tell one person you know</b><span>Say exactly what job you are looking for.</span></li>
-      <li><b>Find one event to go to</b><span>On campus, online or in your town.</span></li></ol><button class="btn primary big" data-act="meet-jump" data-to="build">Write a message now</button></section>
-    <h2 class="meet-h" id="ways">Ways to meet people</h2><p class="sub">Tick what you have done. You do not need them all, and you can start anywhere.</p><div id="meetList">${list()}</div>${next('build', 'write a message people want to answer')}
-    <h2 class="meet-h" id="build">Write a message people want to answer</h2><p class="sub">Start with the person, not with what you need. Find one real thing that connects you, say it first, and then ask for something small.</p>
+      <li><b>Find one event to go to</b><span>On campus, online or in your town.</span></li></ol><a class="btn primary big" href="#meet/build">Write a message now</a></section>`,
+    ways: () => `${h('Ways to meet people', 'Tick what you have done. You do not need them all, and you can start anywhere.')}<div id="meetList">${list()}</div>`,
+    build: () => `${h('Write a message people want to answer', 'Find one real thing that connects you, say it first, and then ask for something small.')}<p class="meet-tip"><b>Tip:</b> ${Guides.tip('meet')}</p>
+    <section class="card maker" id="maker" aria-label="Message builder">${maker()}</section>`,
+    finished: () => `${h('What a good message looks like', 'These people are made up. Borrow the idea, not the words, and only say things that are true.')}
     <div class="versus"><section class="card"><h3>Easy to ignore</h3><p>“Hi, I am looking for a job. Please see my resume and let me know if you have any openings.”</p><p class="muted">It could go to anyone, and it asks for a lot.</p></section><section class="card yes"><h3>Easy to answer</h3><p>“Hi Jordan, I saw that you were in the accounting club at State University. I’m in it now! How did you choose between audit and tax?”</p><p class="muted">It could only be for Jordan, and it takes a minute to answer.</p></section></div>
-    <section class="card maker" id="maker" aria-label="Message builder">${maker()}</section>
-    <h3 class="meet-sub" id="finished">Finished messages, and why they work</h3><p class="sub">These people are made up. Borrow the idea, not the words, and only say things that are true.</p>
     <div class="egs">${EXAMPLES.map((x) => `<section class="card"><h4>${x.who}</h4><p class="msg-text">${esc(x.text)}</p><p><b>Why it works:</b> ${x.why}</p></section>`).join('')}</div>
-    <section class="card keep"><h3>Turn one message into a real connection</h3><ol><li><b>Answer fast.</b> When they reply, write back within a day and say thank you.</li><li><b>Do what they said.</b> Read the book or try the tip, then tell them how it went.</li><li><b>Give something back.</b> Share an article they would like, or congratulate them on good news.</li><li><b>Say hello when you need nothing.</b> A short note every couple of months keeps it real.</li></ol></section>${next('messages', 'messages for every step')}
-    <h2 class="meet-h" id="messages">Messages for every step</h2><p class="sub">Change the marked words so each message sounds like you. One written for a real person beats fifty that all say the same thing.</p>
-    <div class="msgs">${MESSAGES.map((m, i) => `<details class="msg" ${i ? '' : 'open'}><summary>${m.title}</summary><div><p class="muted">${m.when}</p><p class="msg-text">${pretty(m)}</p><button class="btn primary" data-act="meet-copy" data-id="${m.id}">Copy this message</button></div></details>`).join('')}</div><div id="copyBox"></div>
-    <section class="firm-try" id="hello"><div><h2>Feeling shy? Practice your hello.</h2><p>Say your name, what you do, what you are looking for, and ask a question. Do it here three times, and the real one will feel easier.</p></div><button class="btn" data-act="meet-practice">Practice your hello</button></section>
+    <section class="card keep"><h3>Turn one message into a real connection</h3><ol><li><b>Answer fast.</b> When they reply, write back within a day and say thank you.</li><li><b>Do what they said.</b> Read the book or try the tip, then tell them how it went.</li><li><b>Give something back.</b> Share an article they would like, or congratulate them on good news.</li><li><b>Say hello when you need nothing.</b> A short note every couple of months keeps it real.</li></ol></section>`,
+    messages: () => `${h('Messages for every step', 'Open the one you need, then change the marked words so it sounds like you.')}
+    <div class="msgs">${MESSAGES.map((m, i) => `<details class="msg" ${i ? '' : 'open'}><summary>${m.title}</summary><div><p class="muted">${m.when}</p><p class="msg-text">${pretty(m)}</p><button class="btn primary" data-act="meet-copy" data-id="${m.id}">Copy this message</button></div></details>`).join('')}</div>`,
+    hello: () => `${h('Practice, then make a plan', 'Say hello out loud a few times here, and the real one will feel easier.')}<section class="firm-try" id="hello"><div><h2>Feeling shy? Practice your hello.</h2><p>Say your name, what you do, what you are looking for, and ask a question. Do it here three times, and the real one will feel easier.</p></div><button class="btn" data-act="meet-practice">Practice your hello</button></section>
     <div class="meet-two" id="more"><section class="card"><h3>What to ask in a 15-minute chat</h3><ul>${CHAT_ASK.map((q) => `<li>${q}</li>`).join('')}</ul><p>Listen more than you talk, and end on time.</p></section>
       <section class="card"><h3>A simple week</h3><dl class="week">${WEEK.map(([d, t]) => `<div><dt>${d}</dt><dd>${t}</dd></div>`).join('')}</dl></section>
       <section class="card"><h3>When nobody answers</h3><p>It happens to everyone, and it is almost never about you. People are busy, or the timing is wrong. Send the next one. You only need one person to say yes.</p></section>
       <section class="card"><h3>Stay safe</h3><p>A real employer will not ask you to pay to get a job, or send you a check and ask for some of it back. Do not share your bank or Social Security number with someone who just messaged you. If you are not sure, contact the company through its own website.</p></section></div>
-    <section class="firm-src"><h2>Where this comes from</h2><p>Most of this is common career advice in our own words. We checked these parts in December 2026:</p><ul>${[['LinkedIn: notes when you connect', 'https://www.linkedin.com/help/linkedin/answer/a563153'], ['LinkedIn: Open to Work', 'https://www.linkedin.com/help/linkedin/answer/a507508/let-recruiters-know-you-re-open-to-work'], ['Federal Trade Commission: job scams', 'https://consumer.ftc.gov/articles/job-scams'], ['University of Illinois: career conversations', 'https://careercenter.illinois.edu/informational_interviews']].map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener noreferrer">${t}<span class="sr"> (opens in a new tab)</span></a></li>`).join('')}</ul></section>`;
+    <section class="firm-src"><h2>Where this comes from</h2><p>Most of this is common career advice in our own words. We checked these parts in December 2026:</p><ul>${[['LinkedIn: notes when you connect', 'https://www.linkedin.com/help/linkedin/answer/a563153'], ['LinkedIn: Open to Work', 'https://www.linkedin.com/help/linkedin/answer/a507508/let-recruiters-know-you-re-open-to-work'], ['Federal Trade Commission: job scams', 'https://consumer.ftc.gov/articles/job-scams'], ['University of Illinois: career conversations', 'https://careercenter.illinois.edu/informational_interviews']].map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener noreferrer">${t}<span class="sr"> (opens in a new tab)</span></a></li>`).join('')}</ul></section>`,
+  };
+  function page() {
+    if (Guides.intro('meet') && !location.hash.includes('/')) return Guides.html('meet');
+    const { part } = at(), i = PARTS.findIndex(([k]) => k === part);
+    return `${Guides.intro('meet') ? '' : Guides.html('meet')}<nav class="meet-parts" aria-label="Steps"><ol>${PARTS.map(([k, t]) => `<li><a href="#meet/${k}" ${k === part ? 'aria-current="step"' : ''}>${t}</a></li>`).join('')}</ol><p>Step ${i + 1} of ${PARTS.length}: <b>${PARTS[i][1]}</b></p></nav>
+    <div class="meet-step">${SHOW[part]()}</div><div id="copyBox"></div>${foot()}`;
+  }
   document.addEventListener('change', (e) => {
     if (e.target.name !== 'meet') return;
     done = e.target.checked ? [...new Set([...done, e.target.value])] : done.filter((x) => x !== e.target.value); keep();
@@ -166,11 +178,9 @@ const Meet = (() => {
   });
   return {
     page, load, total: all.length,
-    refresh: () => { $('#meetList').innerHTML = list(); },
+    refresh: () => { if ($('#meetList')) $('#meetList').innerHTML = list(); },
     actions: {
-      'meet-group': (b) => { group = b.dataset.val; $('#meetList').innerHTML = list(); $(`[data-act=meet-group][data-val="${group}"]`).focus({ preventScroll: true }); },
       'meet-copy': (b) => copyText(fillIn(MESSAGES.find((m) => m.id === b.dataset.id)), 'Copied. Paste it, then change the words in brackets.'),
-      'meet-jump': (b) => $('#' + b.dataset.to).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
       'meet-link': (b) => { build.link = b.dataset.val; redraw('meet-link'); },
       'meet-ask': (b) => { build.ask = b.dataset.val; redraw('meet-ask'); },
       'meet-built': () => copyText(message(), message().includes('[') ? 'Copied. Fill in the words in brackets before you send it.' : 'Copied. Paste it and send it.'),

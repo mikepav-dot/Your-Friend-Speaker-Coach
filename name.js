@@ -47,8 +47,7 @@ const Name = (() => {
     const d = $('#nameBox');
     d.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
     d.addEventListener('cancel', () => { if (name === null) keep(''); }); // the Escape key counts as Skip
-    if (name === null) open();
   }
   load();
-  return { get, check, load, refresh, start, actions: { 'name-edit': open, 'name-skip': () => { keep(''); $('#nameBox').close(); refresh(); } } };
+  return { get, check, load, refresh, start, keep, open, asked: () => name !== null, actions: { 'name-edit': open, 'name-skip': () => { keep(''); $('#nameBox').close(); refresh(); } } };
 })();

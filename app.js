@@ -88,7 +88,7 @@ const VIEWS = { home: renderHome, resume: renderResume, stories: renderStories, 
 let progressAt = 0; // where you were in Progress when you opened an attempt
 let view = 'home', firmScroll = 0; // where you were in the list of companies
 function route() {
-  const next = location.hash.slice(1).split('/')[0], back = view === 'companies' && next === 'companies' && !$('#firms') && !Firms.isOpen();
+  const was = view, next = location.hash.slice(1).split('/')[0], back = view === 'companies' && next === 'companies' && !$('#firms') && !Firms.isOpen();
   if (session && next !== session.kind) { location.hash = session.kind; toast('Finish or cancel this recording first.'); return; }
   if (session) return;
   view = VIEWS[next] ? next : 'home';
@@ -98,18 +98,19 @@ function route() {
   VIEWS[view]();
   document.title = view === 'companies' && Firms.isOpen() ? `${$('main h1').textContent} · Your Friend, Speaker Coach` : 'Your Friend, Speaker Coach';
   window.scrollTo(0, back ? firmScroll : 0);
+  if (was === view && !back) $('.step-h')?.focus({ preventScroll: true }); // the next step of the same page
 }
 const go = (v) => (location.hash === '#' + v ? route() : (location.hash = v));
 
 /* ---------- Home ---------- */
 function renderHome() {
   const n = db.stories.length, t = db.attempts.length;
-  const steps = [
-    { title: 'Add your stories', text: 'Write down real experiences once. Reuse them for many questions.', done: n ? `${n} ${n === 1 ? 'story' : 'stories'} saved` : '', act: n ? 'go-stories' : 'home-add', label: n ? 'See your stories' : 'Add a story' },
-    { title: 'Practice out loud', text: 'Pick a question, take a breath, and record your answer.', done: t ? `${plural(t, 'answer')} recorded` : '', act: 'go-coach', label: 'Start practicing' },
-    { title: 'See your progress', text: 'Watch your filler words drop and your timing improve.', done: t ? `Last practiced ${shortDate(db.attempts[t - 1].date)}` : '', act: 'go-progress', label: 'See your progress' },
+  const paths = [
+    { to: 'stories', title: 'Save your stories', text: n ? `${n} ${n === 1 ? 'story' : 'stories'} saved` : 'Write one real experience', act: n ? 'go-stories' : 'home-add' },
+    { to: 'resume', title: 'Use your resume', text: db.resume ? 'Open your questions' : 'Get questions about it', act: 'go-resume' },
+    { to: 'companies', title: `${firmsPlus()} companies`, text: 'Find a place that fits you', act: 'go-companies' },
+    { to: 'meet', title: 'Get interviews', text: 'Meet people, write to them', act: 'go-meet' },
   ];
-  const next = !n && !t ? 0 : 1;
   main.innerHTML = `<section class="hero">
       <svg class="dawn" viewBox="0 0 520 480" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
         <g class="rings"><circle cx="290" cy="215" r="200"/><circle cx="290" cy="215" r="245"/></g><circle class="sun" cx="290" cy="215" r="158"/>
@@ -135,17 +136,12 @@ function renderHome() {
       <svg class="tide" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path class="t1" d="M0 46C150 4 300 4 450 40S780 88 930 46S1110 12 1200 30V120H0Z"/><path class="t2" d="M0 74C140 44 280 44 420 70S720 112 880 78S1100 48 1200 66V120H0Z"/><path class="t3" d="M0 98C160 76 320 80 480 96S800 118 960 98S1130 84 1200 92V120H0Z"/></svg>
       <div class="hero-in">${Name.get() ? `<p class="hero-hi">${t || n ? 'Welcome back' : 'Hi'}, ${esc(Name.get())}!</p>` : ''}<h1>Say it out loud here first.</h1>
         <p>Practice your interview answers with a calm, honest friend. Hit record, start talking, and find out what to fix before the real thing.</p>
-        <button class="btn hero-go" data-act="go-coach">${t ? 'Record another answer' : 'Record your first answer'}</button></div></section>
-    <section class="card welcome"><h2>Welcome</h2>
-      <p>This free app helps you get ready for interviews and presentations. Save your stories, practice with real interview questions, and get a scorecard on your timing, pace and filler words.</p>
-      <ul><li><b>Your data stays with you.</b> Your name, stories, resume text and scores are saved only in this browser. There is no account, and the maker of this app cannot see them. Clearing your browsing data deletes them, so download a backup from the More menu.</li>
-        <li><b>Use Google Chrome or Microsoft Edge.</b> Recording works best there, on a computer. While you record, the browser sends your audio to its own speech service (Google or Microsoft) to make the transcript.</li></ul></section>
-    <ol class="home">${steps.map((s, i) => `<li class="card ${i === next ? 'next' : ''}"><h2>${i + 1}. ${s.title}</h2><p>${s.text}</p><p class="done">${esc(s.done)}</p>
-      <button class="btn ${i === next ? 'primary' : ''}" data-act="${s.act}">${s.label}</button></li>`).join('')}</ol>
-    <section class="card also"><div><h2>Struggling to get interviews?</h2><p>Create your own opportunities. See ${Meet.total} ways to meet people, and get help writing a message people want to answer.</p></div><button class="btn" data-act="go-meet">Start meeting people</button></section>
-    <section class="card also"><div><h2>Have a resume?</h2><p>Upload the PDF and get questions about your own jobs, projects and numbers.</p></div><button class="btn" data-act="go-resume">${db.resume ? 'Open your resume questions' : 'Upload your resume'}</button></section>
-    <section class="card also"><div><h2>${firmsPlus()} companies to choose from</h2><p>Not sure where to apply? Read short, plain-English profiles, from finance and consulting to tech, cybersecurity, science and health care.</p></div><button class="btn" data-act="go-companies">Explore companies</button></section>
-    <section class="card also"><div><h2>Only have a minute?</h2><p>Flip through ${CARDS.length} flashcards on speaking, listening and leading.</p></div><button class="btn" data-act="go-cards">Open the flashcards</button></section>${Share.html()}${Creator.card()}`;
+        <button class="btn hero-go" data-act="go-coach">${t ? 'Record another answer' : 'Record your first answer'}</button>${t ? '<button class="btn hero-go second" data-act="go-progress">See your progress</button>' : ''}</div></section>
+    <section class="paths" aria-labelledby="pathsH"><h2 id="pathsH">What else can I do here?</h2><div class="path-grid">${paths.map((p) => `<button class="path" data-to="${p.to}" data-act="${p.act}">${Guides.face(p.to)}<span><b>${p.title}</b>${p.text}</span></button>`).join('')}</div>
+      <div class="row path-more"><button class="btn" data-act="go-ceo">CEO Mode, if you have work experience</button><button class="btn" data-act="go-cards">${CARDS.length} flashcards</button><button class="btn" data-act="start-open">Not sure? Help me start</button></div>
+      <details class="fold"><summary>Is it private, and which browser should I use?</summary><ul><li><b>Your data stays with you.</b> Your name, stories, resume text and scores are saved only in this browser. There is no account, and the maker of this app cannot see them. Clearing your browsing data deletes them, so download a backup from the More menu.</li>
+        <li><b>Use Google Chrome or Microsoft Edge.</b> Recording works best there, on a computer. While you record, the browser sends your audio to its own speech service (Google or Microsoft) to make the transcript.</li></ul></details></section>
+    <div class="home-foot">${Share.html()}${Creator.card()}</div>`;
 }
 
 /* ---------- Resume ---------- */
@@ -1155,7 +1151,7 @@ const actions = {
   'open-attempt': (b) => { if (view === 'progress') progressAt = scrollY; renderScorecard(b.dataset.id); scrollTo(0, 0); },
   'practice-this'() { if (progressKey === CEO_ALL) { setups.ceo.step = 'pick'; return go('ceo'); } const setup = setups.coach; setup.step = progressKey === RANDOM ? 'pick' : 'ready'; if (progressKey === RANDOM) setup.mode = 'question'; else if (progressKey.startsWith('q:')) { setup.mode = 'question'; setup.q = findQuestion(progressKey.slice(2)); } else { setup.mode = 'story'; setup.storyId = progressKey; } go('coach'); },
   'go-coach': () => { setups.coach.step = 'pick'; go('coach'); },
-  guide: (b) => { const id = b.dataset.id; Guides.toggle(id); $('#guide').innerHTML = Guides.inner(id); $('#guide [data-act=guide]').focus({ preventScroll: true }); },
+  guide: (b) => { const id = b.dataset.id; Guides.toggle(id); if (id === 'companies' || id === 'meet') { VIEWS[id](); window.scrollTo(0, 0); return ($('.step-h') || $('#guide .btn')).focus({ preventScroll: true }); } $('#guide').innerHTML = Guides.inner(id); $('#guide [data-act=guide]').focus({ preventScroll: true }); },
   'go-stories': () => go('stories'), 'go-progress': () => go('progress'), 'go-resume': () => go('resume'),
   'home-add': () => { go('stories'); openEditor(); },
   'pick-cat': (b) => { cur().cat = b.dataset.cat; renderCoach(); $(`[data-act=pick-cat][data-cat="${CSS.escape(b.dataset.cat)}"]`)?.focus(); },
@@ -1175,7 +1171,7 @@ const actions = {
     if (!(await ask({ title: 'Remove all pasted questions?', body: 'Your attempts stay in Progress.', ok: 'Remove questions' }))) return;
     db.questions = db.questions.filter((q) => q.source !== 'claude'); save(); renderResume();
   },
-  ...Firms.actions, ...Name.actions, ...Meet.actions, ...Share.actions, ...Creator.actions, ...Words.actions, 'go-meet': () => go('meet'), 'go-companies': () => go('companies'),
+  ...Firms.actions, ...Name.actions, ...Meet.actions, ...Share.actions, ...Creator.actions, ...Words.actions, ...Start.actions, 'go-ceo': () => { setups.ceo.step = 'pick'; go('ceo'); }, 'go-meet': () => go('meet'), 'go-companies': () => go('companies'),
   ...Deck.actions, 'go-cards': () => go('cards'),
   waves() { const off = document.body.classList.toggle('still'); try { localStorage.setItem('speaker-coach-still', off ? '1' : ''); } catch { /* only a preference */ } waveLabel(); },
   export: exportData,
@@ -1244,3 +1240,4 @@ $('#fileNotice').hidden = location.protocol !== 'file:';
 load();
 route();
 Name.start();
+Start.begin();

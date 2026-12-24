@@ -2549,7 +2549,7 @@ const COMPANIES = [
 const Firms = (() => {
   const KEY = 'speaker-coach-companies', GROUPS = [...new Set(COMPANIES.map((c) => c.group))];
   const LIKES = [['numbers', 'Working with numbers'], ['puzzles', 'Solving big problems'], ['tech', 'Technology'], ['deals', 'Deals and markets'], ['investigate', 'Finding what went wrong'], ['public', 'Public service'], ['people', 'A close, caring team'], ['teach', 'Helping people learn or heal'], ['build', 'Building real things'], ['create', 'Writing and creative work']];
-  const byId = new Map(COMPANIES.map((c) => [c.id, c])), state = { group: '', like: '', saved: false, q: '' };
+  const byId = new Map(COMPANIES.map((c) => [c.id, c])), state = { group: '', like: '', saved: false, q: '', open: new Set(), more: new Set() }, SHORT = 12;
   let saved = [];
   const load = () => { saved = []; try { const s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s)) saved = s.filter((id) => byId.has(id)); } catch { /* start fresh */ } };
   load();
@@ -2564,19 +2564,40 @@ const Firms = (() => {
   const list = () => COMPANIES.filter((c) => matches(c) && (!state.group || c.group === state.group) && (!state.like || c.likes.includes(state.like)) && (!state.saved || saved.includes(c.id)));
   const starBtn = (c) => { const on = saved.includes(c.id); return `<button class="star" data-act="firm-save" data-id="${c.id}" aria-pressed="${on}" aria-label="Save ${esc(c.name)} to my list"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m12 2.800 2.850 5.900 6.450.9-4.700 4.500 1.150 6.400L12 17.400l-5.750 3.100 1.150-6.400-4.700-4.500 6.450-.9Z"/></svg><span>${on ? 'Saved' : 'Save'}</span></button>`; };
 
+  /* One step at a time: #companies asks what you like, #companies/kind asks for the kind of work, #companies/list shows the matches. */
+  const stepNow = () => (state.q.trim() ? 'list' : { kind: 'kind', list: 'list' }[openId()] || 'like');
+  const top = (n, title, text) => `<div class="step-top"><p class="step-n">Step ${n} of 3</p><h2 class="step-h" tabindex="-1">${title}</h2>${text ? `<p>${text}</p>` : ''}</div>`;
+  const likeName = () => LIKES.find(([v]) => v === state.like)?.[1];
+  const cardOf = (c) => `<article class="firm ${tone(c)}"><h3><a href="#companies/${c.id}">${esc(c.name)}</a></h3><p>${esc(c.line)}</p>${starBtn(c)}</article>`;
+  function groupHtml(g, items, fold) {
+    const cut = !state.saved && !state.more.has(g) && items.length > SHORT ? SHORT : items.length;
+    const grid = `<div class="firm-grid">${items.slice(0, cut).map(cardOf).join('')}</div>${cut < items.length ? `<button class="btn firm-more" data-act="firm-more" data-val="${esc(g)}">Show ${items.length - cut} more</button>` : ''}`;
+    return fold ? `<details class="firm-group firm-fold ${tone(items[0])}" data-group="${esc(g)}" ${state.open.has(g) ? 'open' : ''}><summary><b>${esc(g)}</b><span>${plural(items.length, 'company').replace('companys', 'companies')}</span></summary>${grid}</details>`
+      : `<section class="firm-group"><h2>${esc(g)}</h2>${grid}</section>`;
+  }
   function browse() {
-    const found = list(), groups = GROUPS.filter((g) => found.some((c) => c.group === g));
-    return `<div class="firm-pick"><h2>What do you like?</h2><div class="chips" role="group" aria-label="What do you like?">${chip('firm-like', '', 'Anything', !state.like)}${LIKES.map(([v, t]) => chip('firm-like', v, t, state.like === v)).join('')}</div>
-      <h2>Kind of work</h2><div class="chips" role="group" aria-label="Kind of work">${chip('firm-group', '', 'All kinds', !state.group)}${GROUPS.map((g) => chip('firm-group', g, g, state.group === g)).join('')}${chip('firm-saved', '1', `My list (${saved.length})`, state.saved)}</div>
-      <p class="firm-count" aria-live="polite">${found.length === 1 ? '1 company' : `${found.length || 'No'} companies`} to read about</p></div>
-      ${found.length ? groups.map((g) => `<section class="firm-group"><h2>${esc(g)}</h2><div class="firm-grid">${found.filter((c) => c.group === g).map((c) => `<article class="firm ${tone(c)}"><h3><a href="#companies/${c.id}">${esc(c.name)}</a></h3><p>${esc(c.line)}</p>${starBtn(c)}</article>`).join('')}</div></section>`).join('')
-      : `<div class="deck-none"><h2>${state.saved && !saved.length ? 'Your list is empty' : 'No companies match'}</h2><p>${state.saved && !saved.length ? 'Press Save on any company you like and it will wait for you here.' : state.q ? 'Check the spelling, or see all companies and look around.' : 'Try a different choice.'}</p><button class="btn primary" data-act="firm-all">See all companies</button></div>`}`;
+    const step = stepNow();
+    if (step === 'like') return `${top(1, 'What do you like?', 'Pick the one that sounds most like you.')}<div class="pick-grid">${LIKES.map(([v, t]) => `<button class="pick-tile" data-act="firm-like" data-val="${v}">${esc(t)}</button>`).join('')}<button class="pick-tile any" data-act="firm-like" data-val="">I’m not sure yet</button></div>`;
+    if (step === 'kind') {
+      const fits = COMPANIES.filter((c) => !state.like || c.likes.includes(state.like));
+      return `${top(2, 'What kind of work?', state.like ? `These all have places for people who like “${esc(likeName().toLowerCase())}”.` : 'Pick one, or see them all.')}<div class="pick-grid kinds">${GROUPS.map((g) => [g, fits.filter((c) => c.group === g)]).filter(([, x]) => x.length).map(([g, x]) => `<button class="pick-tile ${tone(x[0])}" data-act="firm-group" data-val="${esc(g)}"><b>${esc(g)}</b><span>${x.length}</span></button>`).join('')}<button class="pick-tile any" data-act="firm-group" data-val=""><b>Show me all of them</b><span>${fits.length}</span></button></div>
+        <div class="step-foot"><a class="btn big" href="#companies">Back</a></div>`;
+    }
+    const found = list(), groups = GROUPS.filter((g) => found.some((c) => c.group === g)), search = !!state.q.trim();
+    const fold = !search && !state.saved && groups.length > 1 && found.length > SHORT;
+    const chosen = [state.like && `You like: ${likeName()}`, state.group].filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('');
+    const none = state.saved && !saved.length;
+    return `${search || state.saved ? `<div class="step-top"><h2 class="step-h" tabindex="-1">${state.saved ? 'My list' : 'Search results'}</h2></div>` : top(3, 'Open one and read about it.', '')}
+      ${chosen && !state.saved ? `<ul class="firm-tags chosen">${chosen}</ul>` : ''}<p class="firm-count" aria-live="polite">${found.length === 1 ? '1 company' : `${found.length || 'No'} companies`} to read about${fold ? '. Open a kind of work to see them.' : ''}</p>
+      ${found.length ? groups.map((g) => groupHtml(g, found.filter((c) => c.group === g), fold)).join('')
+      : `<div class="deck-none"><h2>${none ? 'Your list is empty' : 'No companies match'}</h2><p>${none ? 'Press Save on any company you like and it will wait for you here.' : state.q ? 'Check the spelling, or see all companies and look around.' : 'Try a different choice.'}</p><button class="btn primary" data-act="firm-all">See all companies</button></div>`}
+      ${search ? '' : `<div class="step-foot"><a class="btn big" href="${state.saved ? '#companies' : '#companies/kind'}">Back</a><a class="btn big" href="#companies">Start over</a></div>`}`;
   }
 
   const part = (title, body, cls = '') => `<section class="card ${cls}"><h2>${title}</h2>${body}</section>`;
   const tags = (items) => `<ul class="firm-tags">${items.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>`;
   function profile(c) {
-    return `<div class="firm-top"><a class="btn sm" href="#companies">All companies</a>${starBtn(c)}</div>
+    return `<div class="firm-top"><a class="btn sm" href="#companies/list">All companies</a>${starBtn(c)}</div>
       <header class="firm-head ${tone(c)}"><p>${esc(c.group)}</p><h1>${esc(c.name)}</h1><p class="lead">${esc(c.line)}</p>
         <dl>${c.facts.map(([n, t]) => `<div><dt>${esc(t)}</dt><dd>${esc(n)}</dd></div>`).join('')}</dl></header>
       <div class="firm-body">${part('What they do', `<p>${esc(c.does)}</p>`)}${part('How they make money', `<p>${esc(c.money)}</p>`)}
@@ -2588,22 +2609,31 @@ const Firms = (() => {
         <ul>${c.sources.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}<span class="sr"> (opens in a new tab)</span></a></li>`).join('')}</ul></section>
       <p class="fine deck-note">This app is not affiliated with or endorsed by ${esc(c.name)}.</p>`;
   }
-  const page = () => { const c = byId.get(openId()); return c ? `<div class="firm-page">${profile(c)}</div>` : `${Guides.html('companies')}<div class="firm-find"><label for="firm-q">Find a company or a job</label><input id="firm-q" type="search" autocomplete="off" spellcheck="false" placeholder="Try “NASA”, “nursing” or “audit”" value="${esc(state.q)}"></div><div id="firms">${browse()}</div><p class="fine deck-note">Facts come mostly from each company’s own site and were last checked in ${CHECKED}. This app is not affiliated with or endorsed by any company here.</p>`; };
-  const draw = (focus) => { $('#firms').innerHTML = browse(); if (focus) $(focus)?.focus({ preventScroll: true }); };
-  const pick = (key, act) => (b) => { state[key] = b.dataset.val; draw(`#firms [data-act=${act}][data-val="${CSS.escape(b.dataset.val)}"]`); };
-  document.addEventListener('input', (e) => { if (e.target.id === 'firm-q') { state.q = e.target.value; draw(); } });
+  const tools = () => `<button class="btn" data-act="firm-all">See all ${COMPANIES.length}</button><button class="btn" data-act="firm-saved" aria-pressed="${state.saved && stepNow() === 'list'}">My list (${saved.length})</button>`;
+  function page() {
+    const c = byId.get(openId());
+    if (c) return `<div class="firm-page">${profile(c)}</div>`;
+    if (Guides.intro('companies') && !openId()) return Guides.html('companies');
+    if (!openId()) Object.assign(state, { group: '', like: '', saved: false });
+    return `${Guides.intro('companies') ? '' : Guides.html('companies')}<div class="firm-find" ${stepNow() === 'kind' ? 'hidden' : ''}><div><label for="firm-q">Already know the name? Search.</label><input id="firm-q" type="search" autocomplete="off" spellcheck="false" placeholder="Try “NASA”, “nursing” or “audit”" value="${esc(state.q)}"></div><div class="row" id="firmTools">${tools()}</div></div><div id="firms">${browse()}</div><p class="fine deck-note">Facts come mostly from each company’s own site and were last checked in ${CHECKED}. This app is not affiliated with or endorsed by any company here.</p>`;
+  }
+  const draw = () => { $('.firm-find').hidden = stepNow() === 'kind'; $('#firms').innerHTML = browse(); $('#firmTools').innerHTML = tools(); };
+  document.addEventListener('input', (e) => { if (e.target.id === 'firm-q') { state.q = e.target.value; state.saved = false; if (state.q.trim() && stepNow() === 'list' && !['kind', 'list'].includes(openId())) state.like = state.group = ''; draw(); } });
+  document.addEventListener('toggle', (e) => { const g = e.target.dataset?.group; if (e.target.classList?.contains('firm-fold')) state.open[e.target.open ? 'add' : 'delete'](g); }, true);
   return {
     page, load,
     isOpen: () => byId.has(openId()),
     refresh: () => { main.innerHTML = page(); },
     actions: {
-      'firm-like': pick('like', 'firm-like'), 'firm-group': pick('group', 'firm-group'),
-      'firm-saved': () => { state.saved = !state.saved; draw('#firms [data-act=firm-saved]'); },
-      'firm-all': () => { Object.assign(state, { group: '', like: '', saved: false, q: '' }); $('#firm-q').value = ''; draw('#firms [data-act=firm-like]'); },
+      'firm-like': (b) => { Object.assign(state, { like: b.dataset.val, group: '', saved: false, q: '' }); go('companies/kind'); },
+      'firm-group': (b) => { Object.assign(state, { group: b.dataset.val, saved: false, q: '' }); go('companies/list'); },
+      'firm-saved': () => { Object.assign(state, { group: '', like: '', saved: true, q: '' }); go('companies/list'); },
+      'firm-all': () => { Object.assign(state, { group: '', like: '', saved: false, q: '' }); go('companies/list'); },
+      'firm-more': (b) => { const g = b.dataset.val, at = b.previousElementSibling.children.length; state.more.add(g); const box = b.closest('.firm-group'), i = $$('.firm-group').indexOf(box); draw(); $$('.firm-group')[i].querySelectorAll('.firm a')[at].focus({ preventScroll: true }); },
       'firm-save': (b) => {
         const id = b.dataset.id; saved = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id]; keep();
         const sel = `[data-act=firm-save][data-id="${id}"]`, pop = () => saved.includes(id) && $(sel)?.classList.add('popped');
-        if ($('#firms')) { draw(); ($(sel) || $('#firms [data-act=firm-saved]')).focus({ preventScroll: true }); } else { b.outerHTML = starBtn(byId.get(id)); $(sel).focus({ preventScroll: true }); }
+        if ($('#firms')) { draw(); ($(sel) || $('#firmTools [data-act=firm-saved]')).focus({ preventScroll: true }); } else { b.outerHTML = starBtn(byId.get(id)); $(sel).focus({ preventScroll: true }); }
         pop();
       },
       'firm-practice': (b) => { const c = byId.get(b.dataset.id); Object.assign(setups.coach, { mode: 'question', q: { tag: GROUPS.indexOf(c.group) < 6 ? 'Consulting' : '', text: `Why ${c.short || c.name}?` }, step: 'ready', cat: '' }); go('coach'); },

@@ -10,7 +10,7 @@ Practice interview answers out loud and get a clear scorecard on your timing, pa
 
 ## What it does
 
-The first visit asks for a first name, which can be skipped, so the app can greet people by name. Each section has a friendly host who explains, in three short steps, what to do there.
+A first visit takes four short screens: what this is, your first name (optional), what you need help with, and one small first step. Anyone can skip it. Companies and Get Interviews also go one step at a time. Each section has a friendly host who explains what to do there.
 
 - **Stories:** write real experiences once as Situation, Action and Result, and note which questions each can answer. Shows speaking time and warns you past 90 seconds.
 - **Coach:** pick from 85 interview questions in seven categories, take a guided breath, record, and see a live transcript. Fix a wrong word once and the app can fix it every time after that. It also tells you when the microphone cannot hear you well.
@@ -18,7 +18,7 @@ The first visit asks for a first name, which can be skipped, so the app can gree
 - **Interview guide:** what to do the week before, the day before, in the room, on video and afterward.
 - **CEO Mode:** for people with some real work experience. 60 prompts in six topics, for presentations and executive answers. Measures pauses, and checks for linking, business impact, trade-offs and structure.
 - **Resume:** upload a PDF to get questions about your own jobs, projects and numbers.
-- **Companies:** plain-English profiles of 201 places to work, from accounting, consulting and finance to IT, cybersecurity, computer science, medicine, research labs, engineering, education, public service and media: what they do, how they make money, what they value, what the interview is like and what to ask. Every profile links its sources. Filter by what you like, save a list, then practice “Why this company?”.
+- **Companies:** plain-English profiles of 201 places to work, from accounting, consulting and finance to IT, cybersecurity, computer science, medicine, research labs, engineering, education, public service and media: what they do, how they make money, what they value, what the interview is like and what to ask. Every profile links its sources. Pick what you like, then the kind of work, and see the matches. Search, save a list, then practice “Why this company?”.
 - **Get Interviews:** a tick-off list of ways to meet people and earn referrals, a message builder that starts from what you have in common, messages to copy, and a simple weekly plan.
 - **Flashcards:** 42 short stories and tips on speaking, listening and leading. Flip a card, then sort it into "Got it" or "Still learning".
 - **Progress:** charts of filler words, duration and structure over time.

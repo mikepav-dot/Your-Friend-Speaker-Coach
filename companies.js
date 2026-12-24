@@ -1317,8 +1317,9 @@ const Firms = (() => {
       'firm-all': () => { Object.assign(state, { group: '', like: '', saved: false, q: '' }); $('#firm-q').value = ''; draw('#firms [data-act=firm-like]'); },
       'firm-save': (b) => {
         const id = b.dataset.id; saved = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id]; keep();
-        const sel = `[data-act=firm-save][data-id="${id}"]`;
+        const sel = `[data-act=firm-save][data-id="${id}"]`, pop = () => saved.includes(id) && $(sel)?.classList.add('popped');
         if ($('#firms')) { draw(); ($(sel) || $('#firms [data-act=firm-saved]')).focus({ preventScroll: true }); } else { b.outerHTML = starBtn(byId.get(id)); $(sel).focus({ preventScroll: true }); }
+        pop();
       },
       'firm-practice': (b) => { const c = byId.get(b.dataset.id); Object.assign(setups.coach, { mode: 'question', q: { tag: GROUPS.indexOf(c.group) < 6 ? 'Consulting' : '', text: `Why ${c.short || c.name}?` }, step: 'ready', cat: '' }); go('coach'); },
     },

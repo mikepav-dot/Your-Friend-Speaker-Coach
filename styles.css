@@ -398,3 +398,14 @@ nav.meet-parts { display: block; order: 0; width: auto; margin: 0 0 24px; paddin
 .wordlist { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; } .wordlist li { display: flex; align-items: center; gap: 4px; margin: 0; padding: 4px 4px 4px 14px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); overflow-wrap: anywhere; } .wordlist button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; } .wordlist button:hover { background: var(--line); }
 .mic-tip { text-align: center; font-weight: 600; max-width: 56ch; margin: 0 auto; } .mic-tip:empty { display: none; }
 @media (max-width: 640px) { #fixForm { grid-template-columns: minmax(0, 1fr); } #fixForm .fixer-always { grid-row: 3; } }
+
+/* Easier to use: the main button stays in one place, choices are easy to see, and Delete keeps its distance */
+.stage.docked { display: flex; flex-direction: column; align-items: stretch; } .docked > .prompt, .docked > .dial, .docked > .level { align-self: center; }
+.dock { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 -32px -32px; padding: 14px 32px; background: var(--surface); border-top: 2px solid var(--hue); border-radius: 0 0 17px 17px; } .dock:empty { visibility: hidden; } .dock .big { flex: 0 1 320px; font-size: 18px; padding: 14px 22px; } .go { justify-content: center; }
+.chip[aria-pressed=true]::before, .chip:has(:checked)::before { content: "✓" / ""; font-weight: 700; margin-right: 6px; } .seg button[aria-pressed=true] { color: var(--hue); box-shadow: inset 0 0 0 2px var(--hue); } .seg button[aria-pressed=true]::before { content: "✓" / ""; margin-right: 6px; }
+.row > [data-act=delete-story], .row > [data-act=delete-attempt] { margin-left: auto; color: var(--red); }
+.why { text-align: center; color: var(--ink-2); margin: -10px 0 0; } .linkish { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--hue); text-decoration: underline; cursor: pointer; }
+.transcript, .chunk > p { max-width: 72ch; }
+.star.popped svg { animation: pop .45s ease-out; } .star.popped span { animation: settle .3s ease-out; } @keyframes pop { 40% { transform: scale(1.45) rotate(-10deg); } } @keyframes settle { from { opacity: 0; filter: blur(4px); } }
+@media (max-width: 700px) { .dock { margin: 0 -18px -22px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); } }
+.stage.recording { min-height: calc(100dvh - 130px); } .dock { margin-top: auto; }

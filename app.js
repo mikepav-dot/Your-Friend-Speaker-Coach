@@ -85,6 +85,7 @@ const lengthWarning = (sec) => `Runs ${plural(Math.max(1, Math.round(sec - A.LIM
 
 /* ---------- Routing ---------- */
 const VIEWS = { home: renderHome, resume: renderResume, stories: renderStories, coach: renderCoach, ceo: renderCoach, progress: renderProgress, cards: () => { main.innerHTML = Deck.page(); }, companies: () => { main.innerHTML = Firms.page(); }, meet: () => { main.innerHTML = Meet.page(); }, creator: () => { main.innerHTML = Creator.page(); } };
+let progressAt = 0; // where you were in Progress when you opened an attempt
 let view = 'home', firmScroll = 0; // where you were in the list of companies
 function route() {
   const next = location.hash.slice(1).split('/')[0], back = view === 'companies' && next === 'companies' && !$('#firms') && !Firms.isOpen();
@@ -397,7 +398,8 @@ function pickStep(setup, ceo) {
   return `<section class="stage">
       <div class="seg" role="group" aria-label="What to practice">
         <button data-act="mode" data-mode="question" aria-pressed="${!isStory}">${ceo ? 'Executive prompt' : 'Interview question'}</button>
-        <button data-act="mode" data-mode="story" aria-pressed="${isStory}" ${db.stories.length ? '' : 'disabled title="Add a story first"'}>Saved story</button></div>
+        <button data-act="mode" data-mode="story" aria-pressed="${isStory}" ${db.stories.length ? '' : 'disabled aria-describedby="whyStory"'}>Saved story</button></div>
+      ${db.stories.length ? '' : '<p class="why" id="whyStory">Want to practice your own story? <button class="linkish" data-act="go-stories">Add one in Stories</button> first, and it will show up here.</p>'}
       ${isStory ? `<label class="field"><span>Story</span><select id="pickStory">${db.stories.map((x) => `<option value="${esc(x.id)}" ${x.id === setup.storyId ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
         <div class="row center"><button class="btn primary big" data-act="to-ready">Use this story</button></div>`
       : `<div class="chips center" role="group" aria-label="Filter by ${ceo ? 'topic' : 'category'}">${cats.map((c) => `<button class="chip" data-act="pick-cat" data-cat="${esc(c)}" aria-pressed="${setup.cat === c}">${esc(c || 'All')}</button>`).join('')}</div>
@@ -407,15 +409,15 @@ function pickStep(setup, ceo) {
 }
 function readyStep(setup, ceo) {
   const isStory = setup.mode === 'story', s = storyById(setup.storyId);
-  return `<section class="stage">
+  return `<section class="stage docked">
       ${isStory ? `<div class="prompt"><p class="q">${esc(s.title)}</p><div class="tags center">${s.tags.map(tagChip).join('')}</div></div>${notes(s)}`
       : `<div class="prompt"><p class="q">${esc(setup.q.text)}</p>${ceo || !setup.q.tag ? '' : `<div class="tags center">${tagChip(setup.q.tag)}</div>`}</div>
         ${helperNotes(setup.q)}`}
       ${ceo ? Guides.note('ceo', isStory ? 'Tell me this story as if I run the company and have 90 seconds.' : `Think of one <b>real project of your own</b>, and answer as if I am asking about that one.${setup.q.cat ? ` Try ${CEO_TOPICS[setup.q.cat].think}.` : ''}`) + outline('ceo') + checklist() : outline(K.questionKind(isStory ? { storyId: s.id } : { question: setup.q.text })) + '<ul class="tips"><li>Aim for under 90 seconds.</li><li>When you need to think, pause. Silence beats “um”.</li></ul>'}
-      <div class="go"><button class="btn" data-act="to-pick">Back</button>${isStory ? '' : `<button class="btn" data-act="shuffle">${ceo ? 'Another prompt' : 'Another question'}</button>`}
-        <label class="inline">Breathe first for <select id="pickWait">${[[3, '3 seconds'], [8, '8 seconds'], [16, '16 seconds'], [32, '32 seconds']].map(([n, t]) => `<option value="${n}" ${setup.wait === n ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-        <button class="btn primary big" data-act="start" ${SR ? '' : 'disabled'}><i class="dot"></i>Start recording</button></div>
+      <div class="go">${isStory ? '' : `<button class="btn" data-act="shuffle">${ceo ? 'Another prompt' : 'Another question'}</button>`}
+        <label class="inline">Breathe first for <select id="pickWait">${[[3, '3 seconds'], [8, '8 seconds'], [16, '16 seconds'], [32, '32 seconds']].map(([n, t]) => `<option value="${n}" ${setup.wait === n ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       ${Words.setup()}
+      <div class="dock"><button class="btn" data-act="to-pick">Back</button><button class="btn primary big" data-act="start" ${SR ? '' : 'disabled'}><i class="dot"></i>Start recording</button></div>
     </section>
     <p class="fine">While you record, your browser sends the audio to its speech service (Google for Chrome, Microsoft for Edge) to turn it into text, so you need to be online. The transcript is saved only in this browser.</p>`;
 }
@@ -450,18 +452,18 @@ async function startSession() {
   }
   me.phase = 'count'; me.wait = setup.wait;
   document.body.classList.add('live');
-  main.innerHTML = `${stepBar(2)}<section class="stage recording counting">
+  main.innerHTML = `${stepBar(2)}<section class="stage docked recording counting">
     <p class="q small">${esc(s ? s.title : me.q.text)}</p>
     <div class="dial"><i class="breath" aria-hidden="true" style="--cycle:${breathHalf(setup.wait) * 2}s"><i class="water">${waveSvg('w1')}${waveSvg('w2')}</i></i><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="bg" cx="100" cy="100" r="90"/><circle class="fg" id="ring" cx="100" cy="100" r="90" pathLength="100"/></svg>
       <div><b id="time" role="timer"></b><span id="state" aria-live="polite">Breathe in</span></div></div>
     <ul class="posture" id="posture">${POSTURE.map((x) => `<li>${x}</li>`).join('')}</ul>
     <div class="level" aria-hidden="true">${'<i></i>'.repeat(24)}</div>
-    <div class="row center" id="recBtns"><button class="btn" data-act="cancel">Cancel</button></div>
     <p class="warn center" id="recMsg" role="alert" hidden></p>
     <p class="mic-tip" id="micTip" role="status"></p>
     <div class="live-text" id="liveText" aria-label="Live transcript"><p class="muted">Your words will appear here.</p></div>
     ${ceo ? `<details class="notes"><summary>Show the checklist</summary><ul class="plain">${CHECKS.map((c) => `<li>${esc(c.q)}</li>`).join('')}</ul></details>` : ''}
-    ${s ? notes(s) : helperNotes(me.q)}</section>`;
+    ${s ? notes(s) : helperNotes(me.q)}
+    <div class="dock" id="recBtns"><button class="btn" data-act="cancel">Cancel</button></div></section>`;
   window.scrollTo(0, 0);
   startLevel(me);
   let left = setup.wait;
@@ -500,7 +502,7 @@ function beginRecording(me) {
   $('.steps').outerHTML = stepBar(3);
   $('.recording').classList.add('on');
   $('#state').textContent = 'Recording';
-  $('#recBtns').innerHTML = '<button class="btn danger big" data-act="stop">Stop and score</button><button class="btn" data-act="cancel">Discard</button>';
+  $('#recBtns').innerHTML = '<button class="btn" data-act="cancel">Discard</button><button class="btn danger big" data-act="stop">Stop and score</button>';
   $('[data-act=stop]').focus();
   const paint = () => {
     if (session !== me || me.phase !== 'rec') return;
@@ -1149,17 +1151,17 @@ const actions = {
     db.attempts = db.attempts.filter((a) => a.id !== b.dataset.id);
     save(); go('progress');
   },
-  'see-progress'() { const a = db.attempts.find((x) => x.id === current); progressKey = a.storyId || (a.kind === 'ceo' ? CEO_ALL : RANDOM); go('progress'); },
-  'open-attempt': (b) => { renderScorecard(b.dataset.id); scrollTo(0, 0); },
+  'see-progress'() { const a = db.attempts.find((x) => x.id === current); progressKey = a.storyId || (a.kind === 'ceo' ? CEO_ALL : RANDOM); const same = view === 'progress'; go('progress'); if (same) window.scrollTo(0, progressAt); },
+  'open-attempt': (b) => { if (view === 'progress') progressAt = scrollY; renderScorecard(b.dataset.id); scrollTo(0, 0); },
   'practice-this'() { if (progressKey === CEO_ALL) { setups.ceo.step = 'pick'; return go('ceo'); } const setup = setups.coach; setup.step = progressKey === RANDOM ? 'pick' : 'ready'; if (progressKey === RANDOM) setup.mode = 'question'; else if (progressKey.startsWith('q:')) { setup.mode = 'question'; setup.q = findQuestion(progressKey.slice(2)); } else { setup.mode = 'story'; setup.storyId = progressKey; } go('coach'); },
   'go-coach': () => { setups.coach.step = 'pick'; go('coach'); },
   guide: (b) => { const id = b.dataset.id; Guides.toggle(id); $('#guide').innerHTML = Guides.inner(id); $('#guide [data-act=guide]').focus({ preventScroll: true }); },
   'go-stories': () => go('stories'), 'go-progress': () => go('progress'), 'go-resume': () => go('resume'),
   'home-add': () => { go('stories'); openEditor(); },
   'pick-cat': (b) => { cur().cat = b.dataset.cat; renderCoach(); $(`[data-act=pick-cat][data-cat="${CSS.escape(b.dataset.cat)}"]`)?.focus(); },
-  'pick-q': (b) => { const setup = cur(); if (setup.focus) setup.focus = []; setup.mode = 'question'; setup.q = questionPool()[+b.dataset.i]; setup.step = 'ready'; renderCoach(); window.scrollTo(0, 0); },
+  'pick-q': (b) => { const setup = cur(); setup.at = scrollY; if (setup.focus) setup.focus = []; setup.mode = 'question'; setup.q = questionPool()[+b.dataset.i]; setup.step = 'ready'; renderCoach(); window.scrollTo(0, 0); },
   'to-ready': () => { cur().step = 'ready'; renderCoach(); window.scrollTo(0, 0); },
-  'to-pick': () => { cur().step = 'pick'; renderCoach(); window.scrollTo(0, 0); },
+  'to-pick': () => { const setup = cur(); setup.step = 'pick'; renderCoach(); window.scrollTo(0, setup.at || 0); setup.at = 0; },
   'resume-file': () => $('#resumeFile').click(),
   'resume-text': saveResumeText, 'resume-copy': copyResume, 'resume-paste': addPasted,
   'practice-q': (b) => { const q = db.questions.find((x) => x.id === b.dataset.id); Object.assign(setups.coach, { mode: 'question', q: asQuestion(q), step: 'ready', cat: '' }); go('coach'); },

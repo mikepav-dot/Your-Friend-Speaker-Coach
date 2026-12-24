@@ -320,6 +320,8 @@ function submitEditor() {
 
 /* ---------- Mode 2: Speaking Coach ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+/* On many phones only one thing can use the microphone at a time. There, the speech service gets it, and nothing is recorded to play back. */
+const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const setups = {
   coach: { mode: 'question', storyId: '', q: null, wait: 8, step: 'pick', cat: '' },
   ceo: { mode: 'question', storyId: '', q: null, wait: 8, step: 'pick', cat: '', ticked: new Set(), focus: [] },
@@ -370,7 +372,8 @@ function renderCoach() {
   setup.q ||= randomQuestion();
   main.innerHTML = `${setup.step === 'pick' ? Guides.html(view) : Guides.bar(view)}
     ${stepBar(setup.step === 'pick' ? 1 : 2)}
-    ${SR ? '' : '<p class="notice in">This browser has no speech recognition. Open this page in Google Chrome or Microsoft Edge on a computer to record.</p>'}
+    ${SR ? '' : '<p class="notice in">This browser has no speech recognition. Open this page in Google Chrome or Microsoft Edge on a computer to record. If you opened it from an app like LinkedIn or Instagram, copy the link and open it in Chrome.</p>'}
+    ${SR && PHONE && setup.step !== 'pick' ? '<p class="notice in"><b>On a phone?</b> You still get your transcript and scorecard here. To play your answer back too, use Chrome on a computer.</p>' : ''}
     ${setup.step === 'pick' ? (ceo ? CEO_FIT : '') + pickStep(setup, ceo) + (ceo ? '' : prepGuide()) : readyStep(setup, ceo)}`;
 }
 /* Who CEO Mode is for, so people who are new to work are not confused by it. */
@@ -440,7 +443,8 @@ async function startSession() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: ceo ? { autoGainControl: false } : true });
     if (session !== me) { stream.getTracks().forEach((t) => t.stop()); return; }
-    me.stream = stream;
+    if (PHONE) stream.getTracks().forEach((t) => t.stop()); // it was only needed to ask for permission
+    else me.stream = stream;
   } catch (e) {
     session = null; renderCoach();
     showStageError(e.name === 'NotFoundError' ? 'No microphone found. Connect one and try again.' : `Your browser could not use the microphone. ${MIC_HELP}`);
@@ -453,7 +457,7 @@ async function startSession() {
     <div class="dial"><i class="breath" aria-hidden="true" style="--cycle:${breathHalf(setup.wait) * 2}s"><i class="water">${waveSvg('w1')}${waveSvg('w2')}</i></i><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="bg" cx="100" cy="100" r="90"/><circle class="fg" id="ring" cx="100" cy="100" r="90" pathLength="100"/></svg>
       <div><b id="time" role="timer"></b><span id="state" aria-live="polite">Breathe in</span></div></div>
     <ul class="posture" id="posture">${POSTURE.map((x) => `<li>${x}</li>`).join('')}</ul>
-    <div class="level" aria-hidden="true">${'<i></i>'.repeat(24)}</div>
+    ${PHONE ? '' : `<div class="level" aria-hidden="true">${'<i></i>'.repeat(24)}</div>`}
     <p class="warn center" id="recMsg" role="alert" hidden></p>
     <p class="mic-tip" id="micTip" role="status"></p>
     <div class="live-text" id="liveText" aria-label="Live transcript"><p class="muted">Your words will appear here.</p></div>
@@ -461,7 +465,7 @@ async function startSession() {
     ${s ? notes(s) : helperNotes(me.q)}
     <div class="dock" id="recBtns"><button class="btn" data-act="cancel">Cancel</button></div></section>`;
   window.scrollTo(0, 0);
-  startLevel(me);
+  if (me.stream) startLevel(me);
   let left = setup.wait;
   const tick = () => {
     if (session !== me) return;
@@ -486,7 +490,7 @@ function showStageError(msg) {
 
 function beginRecording(me) {
   me.phase = 'rec'; me.t0 = performance.now();
-  if (window.MediaRecorder) {
+  if (window.MediaRecorder && me.stream) {
     try {
       me.recorder = new MediaRecorder(me.stream);
       me.recorder.ondataavailable = (e) => e.data.size && me.chunks.push(e.data);
@@ -512,6 +516,10 @@ function beginRecording(me) {
   };
   paint();
   me.timers.push(setInterval(paint, 200));
+  // Say so early when no words are coming in, and that the answer is not lost.
+  me.timers.push(setTimeout(() => {
+    if (session === me && me.phase === 'rec' && !me.wordLog.length && $('#recMsg').hidden) setProblem(me, 'We are not getting your words yet. Speak up a little, and keep going. If it still does not work, you can type your answer at the end and get your scorecard.');
+  }, 9000));
 }
 
 /* Chrome ends recognition after silence or about a minute, so restart until the user stops. */
@@ -524,6 +532,11 @@ function listen(me) {
     const all = [...e.results];
     me.finals = all.filter((r) => r.isFinal).map((r) => Words.heard(Words.pick(r, me.names).trim())).filter(Boolean);
     me.interim = Words.heard(all.filter((r) => !r.isFinal).map((r) => r[0].transcript).join('').trim());
+    if (PHONE) { // phones may send the same sentence again and again as it grows: keep the longest
+      const grows = (x, y) => y && y.toLowerCase().startsWith(x.toLowerCase());
+      me.finals = me.finals.filter((x, i, l) => !grows(x, l[i + 1]));
+      if (me.finals.length && grows(me.finals.at(-1), me.interim)) me.finals.pop();
+    }
     me.fastEnds = 0; setProblem(me, '');
     if (me.t0) me.wordLog.push([(performance.now() - me.t0) / 1000, A.countWords([...me.committed, ...me.finals, me.interim].join('\n'))]);
     paintLive(me);
@@ -623,17 +636,17 @@ async function stopSession() {
   });
   const problem = $('#recMsg').textContent;
   session = null; release(me);
-  if (!A.countWords(text)) {
-    renderCoach();
-    showStageError(`No words were picked up, so this attempt was not saved. ${problem || 'Check that the level bars move when you speak, then try again.'}`);
-    return;
-  }
+  if (!A.countWords(text)) return renderNoWords({ me, durationSec, blob, problem });
+  saveAttempt(me, durationSec, text, blob);
+}
+function saveAttempt(me, durationSec, text, blob, typed = false) {
+  noWords = null;
   const s = me.story;
   const a = {
     id: newId(), storyId: s?.id || '', title: s?.title || '', question: me.q?.text || '', tag: me.q?.tag || '',
     reference: s ? `${s.title} ${s.action} ${s.result}` : me.q.text,
     date: Date.now(), durationSec, transcript: text, ignored: [], sample: false,
-    kind: me.kind, pauses: me.kind === 'ceo' ? C.placePauses(C.detectPauses(me.levels), me.wordLog, text) : null,
+    kind: me.kind, pauses: me.kind === 'ceo' && !typed && me.levels.length ? C.placePauses(C.detectPauses(me.levels), me.wordLog, text) : null,
   };
   if (blob) audioUrls.set(a.id, URL.createObjectURL(blob));
   micNotes.set(a.id, Words.mic(me.room, me.talk, me.kind === 'ceo'));
@@ -642,6 +655,24 @@ async function stopSession() {
   fresh = a.id;
   renderScorecard(a.id);
   window.scrollTo(0, 0);
+}
+
+/* The browser sent back no words. Keep the answer: play it, type it, and still get a scorecard. */
+let noWords = null;
+function renderNoWords(x) {
+  noWords = x;
+  const quiet = x.me.talk.length > 50 && Words.mic(x.me.room, x.me.talk, x.me.kind === 'ceo'), url = x.blob ? URL.createObjectURL(x.blob) : '';
+  main.innerHTML = `${stepBar(3)}<section class="stage docked no-words"><h1 id="noWordsTitle" tabindex="-1">Your browser did not give us your words.</h1>
+    <p class="lead">You did nothing wrong, and you can still get your scorecard. Type what you said, as close as you can.</p>
+    ${url ? `<div><b>Listen to your answer</b><audio controls src="${url}"></audio></div>` : ''}
+    <label class="field"><span>What did you say?</span><textarea id="typedAnswer" rows="6" placeholder="In my last job, I…"></textarea></label>
+    <p class="warn" id="typedErr" role="alert" hidden></p>
+    <div class="dock"><button class="btn" data-act="words-retry">Record again</button><button class="btn primary big" data-act="words-score">Get my scorecard</button></div></section>
+    <section class="card why-words"><h2>How to fix it for next time</h2>${x.problem && !/^We are not/.test(x.problem) ? `<p><b>${esc(x.problem.replace(' Still trying…', ''))}</b></p>` : ''}<ul>${quiet ? `<li>${esc(quiet)}</li>` : ''}
+      <li><b>Use Google Chrome or Microsoft Edge on a computer.</b> Some browsers, such as Brave, block the speech service that writes down your words.</li>
+      <li><b>Opened this from LinkedIn, Instagram or a text?</b> Copy the link and open it in Chrome itself.</li>
+      <li><b>Check your internet and microphone.</b> Close any call or app that is using the microphone. A work or school VPN can block the speech service, too.</li></ul></section>`;
+  window.scrollTo(0, 0); $('#noWordsTitle').focus({ preventScroll: true });
 }
 
 /* ---------- Scorecard ---------- */
@@ -1132,6 +1163,12 @@ const actions = {
     save();
     const y = scrollY; renderScorecard(current); scrollTo(0, y); $(`[data-at="${at}"]`)?.focus({ preventScroll: true });
   },
+  'words-retry': () => { noWords = null; renderCoach(); window.scrollTo(0, 0); },
+  'words-score'() {
+    const text = $('#typedAnswer').value.trim(), x = noWords;
+    if (A.countWords(text) < 3) { $('#typedErr').textContent = 'Type a little more of your answer first.'; $('#typedErr').hidden = false; return $('#typedAnswer').focus(); }
+    saveAttempt(x.me, x.durationSec, text, x.blob, true);
+  },
   'edit-text': () => renderScorecard(current, true),
   'cancel-text': () => renderScorecard(current),
   'save-text'() {
@@ -1226,7 +1263,7 @@ window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-words')
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-name') { Name.load(); if (!session) Name.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-meet') { Meet.load(); if (view === 'meet') Meet.refresh(); } });
 window.addEventListener('storage', (e) => { if (e.key === 'speaker-coach-cards') { Deck.load(); if (view === 'cards') Deck.refresh(); } });
-window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); if (!session && !$('dialog[open]') && !$('#fixText') && !$('#pasteQs')?.value) route(); } });
+window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); if (!session && !$('dialog[open]') && !$('#fixText') && !$('#typedAnswer') && !$('#pasteQs')?.value) route(); } });
 window.addEventListener('beforeunload', (e) => { if (session || ($('#editor').open && editorState() !== editorStart)) e.preventDefault(); });
 let resizeTimer;
 window.addEventListener('resize', () => {

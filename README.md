@@ -31,6 +31,7 @@ A first visit takes four short screens: what this is, your first name (optional)
 
 - Your first name (if you give one), stories, resume text, transcripts, scores and word fixes are saved only in your own browser. The app has no server and no tracking.
 - While you record, your browser sends audio to its own speech service (Google for Chrome, Microsoft for Edge) to make the transcript. Audio recordings are not saved.
+- If the browser cannot turn your speech into words, you can type your answer and still get a scorecard. On phones the speech service needs the microphone to itself, so there is no recording to play back.
 - Clearing your browsing data deletes everything, so use **More > Download a backup**.
 
 - The share and feedback buttons send nothing by themselves. They copy text, or open LinkedIn, your email or GitHub, where you decide what to send.

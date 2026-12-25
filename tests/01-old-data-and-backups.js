@@ -22,7 +22,7 @@ for(const f of ['old','new']){await p.evaluate(()=>localStorage.clear());await p
 a.equal(await p.evaluate(()=>storyById('mine').answers.split('\n').length),2);
 await p.click('#menu summary');await p.click('text=Remove sample attempts');a.equal(await p.evaluate(()=>db.attempts.length),2);
 await p.click('#menu summary');await p.click('text=Load sample attempts');await p.waitForSelector('#c1 svg');a.equal(await p.evaluate(()=>db.stories.length),2);await shot('progress');
-await p.click('#menu summary');await p.click('#waveBtn');a.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.sea svg')).animationName),'none');
+await p.click('#menu summary');await p.click('#waveBtn');a(await p.evaluate(()=>document.documentElement.classList.contains('still')||document.body.classList.contains('still')));
 await nav('Stories');await p.click('.story:has-text("My own story") >> text=Delete');await p.click('#confirm .danger');await p.waitForTimeout(100);a.equal(await p.locator('.story').count(),1);
 await p.evaluate(()=>localStorage.clear());await p.goto(L.U+'#home');await p.reload();await shot('home0');await p.click('.path[data-to=stories]');await p.waitForSelector('#editor[open]');await p.click('#editor >> text=Save story');a(await p.isVisible('#titleErr'));
 a.deepEqual(errs,[]);await b.close()});

@@ -56,7 +56,7 @@ exports.open = async ({ askName, ...options } = {}) => {
   });
   return {
     b, c, p, errs,
-    nav: async (t) => { await p.click(`#nav >> text="${t}"`); await p.waitForTimeout(60); },
+    nav: async (t) => { if (!(await p.isVisible('#nav'))) await p.click('#tabs button'); await p.click(`#nav >> text="${t}"`); await p.waitForTimeout(60); },
     shot: (n, full = true) => p.screenshot({ path: `${S}/${n}.png`, fullPage: !!full }),
   };
 };

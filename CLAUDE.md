@@ -15,6 +15,7 @@ Plain HTML, CSS and JavaScript with no build step. The README lists what each fi
 
 **How it should look**
 - Loud, vibrant and inviting on every page, with each page in its own colors. Never bland.
+- Classy, not like a template: a side menu on computers and a bar at the bottom on phones, solid flat colors with no fades, one big moment per page, thin lines instead of boxes, and slightly soft corners instead of round buttons.
 - No little grey words. Text is large and dark enough to read easily.
 - Friendly illustrated characters explain each page. The man on the home page is the logo.
 - The font is Lora.
@@ -32,10 +33,10 @@ Plain HTML, CSS and JavaScript with no build step. The README lists what each fi
 ## Working on it
 
 - The owner is not a developer. Explain results in plain words, and don't hand over steps that can be done for them.
-- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=33` becomes `?v=34`), or visitors keep the old files:
+- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=34` becomes `?v=35`), or visitors keep the old files:
 
   ```bash
-  sed -i 's/v=33/v=34/g' *.html *.js
+  sed -i 's/v=34/v=35/g' *.html *.js
   ```
 
 - Look at screenshots of the pages you changed, on a computer and on a phone, before publishing.
@@ -64,5 +65,5 @@ node tests/run.js live
 - The site must not contact any other website by itself. The tests fail if it does.
 - On phones the microphone goes only to speech recognition, because both cannot use it at once. That is why phones have no playback.
 - If no words are heard, the visitor can type the answer and still get a scorecard. Never send them back to the start.
-- Text sizes are 15, 16, 18, 20, 24, 28, 32, 40, 56 and 76. Large boxes have 20px corners, small ones 14px, and buttons are round. Gaps go in steps of 4.
+- Text sizes are 15, 16, 18, 20, 24, 28, 32, 40, 56 and 76. Corners are 8px, and full-width color bands have none. Gaps go in steps of 4.
 - Each page's colors are `--hue`, `--hue2`, `--pop` and `--bg` in `styles.css`.

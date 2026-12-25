@@ -1,9 +1,9 @@
 const L=require('./lib'),a=require('assert');L.run(async()=>{const{b,p,errs,nav,shot}=await L.open();
 await p.goto(L.U);await p.evaluate(()=>{localStorage.setItem('story-bank-v1',JSON.stringify({stories:[{id:'m',title:'Cut costs',situation:'s',action:'a',result:'r',answers:'Tell me about a time you failed.',tags:['Analysis']}],attempts:[]}));});await p.reload();
-await nav('Coach');a.equal(await p.locator('.qlist li').count(),85);a.equal(await p.innerText('.steps [aria-current] span'),'Pick question');await shot('pick');
-for(const [k,n] of Object.entries({Consulting:13,'Accounting & Finance':14,'Client/Presentation':12})){await p.click(`.chip:text-is("${k}")`);a.equal(await p.locator('.qlist li').count(),n)}
-await p.click('text=Pick one at random');const cat=await p.evaluate(()=>setups.coach.q.tag);a.equal(cat,'Client/Presentation');await p.click('text=Another question');a.equal(await p.evaluate(()=>setups.coach.q.tag),cat);
-await p.click('text="Back"');await p.click('.chip:text-is("All")');await p.click('.qlist >> text="Tell me about a time you failed."');a(await p.isVisible('text=My story: Cut costs'));a.equal(await p.innerText('.steps [aria-current] span'),'Get ready');await shot('ready');
+await nav('Coach');a.equal(await p.locator('.ask-list li').count(),85);a((await p.innerText('.asks h2')).length>9);{const q=await p.innerText('.asks h2');await p.click('text=Ask me another');a.notEqual(await p.innerText('.asks h2'),q)};await shot('pick');
+for(const [k,n] of Object.entries({Consulting:13,'Accounting & Finance':14,'Client/Presentation':12})){await p.click(`.cats button:text-is("${k}")`);a.equal(await p.locator('.ask-list li').count(),n)}
+await p.click('text=Ask me another');await p.click('text=Practice this');const cat=await p.evaluate(()=>setups.coach.q.tag);a.equal(cat,'Client/Presentation');await p.click('text=Another question');a.equal(await p.evaluate(()=>setups.coach.q.tag),cat);
+await p.click('text="Back"');await p.click('.cats button:text-is("All")');await p.click('.ask-list >> text="Tell me about a time you failed."');a(await p.isVisible('text=My story: Cut costs'));a.equal(await p.innerText('.steps [aria-current] span'),'Get ready');await shot('ready');
 await p.click('text=Start recording');await p.waitForSelector('.breath');a.equal(await p.innerText('#state'),'Breathe in');await p.waitForTimeout(3000);await shot('breath1',0);await p.waitForTimeout(1600);a.equal(await p.innerText('#state'),'Breathe out');await shot('breath2',0);
 await p.click('#recBtns >> text=Cancel');a(await p.isVisible('text=Start recording'));await p.selectOption('#pickWait','3');await p.evaluate(()=>window.__fast=1);
 await p.click('text=Start recording');await p.waitForSelector('text=Stop and score');a.equal(await p.locator('.breath').count(),0);
@@ -20,5 +20,5 @@ await p.click('text=Practice this');await p.waitForSelector('text=Start recordin
 await p.evaluate(()=>window.__say='  ');await p.click('text=Start recording');await p.waitForSelector('text=Stop and score');await p.waitForTimeout(1500);await p.click('text=Stop and score');await p.waitForSelector('text=did not give us your words');a.equal(await p.evaluate(()=>db.attempts.length),2);
 // saved story
 await nav('Stories');await p.click('[data-act=practice]');await p.waitForSelector('text=Start recording');a.equal(await p.innerText('.prompt .q'),'Cut costs');
-await nav('Coach');await p.click('.seg >> text=Saved story');await p.click('text=Use this story');a.equal(await p.innerText('.prompt .q'),'Cut costs');
+await nav('Coach');await p.click('.seg >> text=Saved story');await p.click('.ask-list >> text=Cut costs');a.equal(await p.innerText('.prompt .q'),'Cut costs');
 a.deepEqual(errs,[]);await b.close()});

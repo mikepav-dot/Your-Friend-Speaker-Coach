@@ -12,12 +12,12 @@ await p.fill('#resumeRole','Consulting analyst');await p.click('text=Copy for Cl
 await p.fill('#pasteQs','Here you go:\n'+Array.from({length:15},(_,i)=>`${i+1}. **Tailored question number ${i+1}?**`).join('\n'));await p.click('text=Add as practice questions');await p.waitForSelector('text=15 questions from Claude');await shot('res1');
 await p.fill('#pasteQs','1. Tailored question number 1?');await p.click('text=Add as practice questions');a.equal(await p.evaluate(()=>db.questions.filter(q=>q.source==='claude').length),15);
 await p.click('.rlist [data-act=drop-q] >> nth=0');a.equal(await p.evaluate(()=>db.questions.length),qs.length-1+15);
-await p.reload();await nav('Coach');await p.click('.chip:text-is("From Claude")');a.equal(await p.locator('.qlist li').count(),15);await p.click('.chip:text-is("From my resume")');a.equal(await p.locator('.qlist li').count(),qs.length-1);
+await p.reload();await nav('Coach');await p.click('.cats button:text-is("From Claude")');a.equal(await p.locator('.ask-list li').count(),15);await p.click('.cats button:text-is("From my resume")');a.equal(await p.locator('.ask-list li').count(),qs.length-1);
 await nav('Resume');await p.click('.rlist [data-act=practice-q] >> nth=0');await p.waitForSelector('text=Start recording');await p.evaluate(()=>window.__fast=1);await p.selectOption('#pickWait','3');await p.click('text=Start recording');await p.waitForSelector('text=Stop and score');await p.waitForTimeout(1700);await p.click('text=Stop and score');await p.waitForSelector('.summary');
 await nav('Resume');await p.click('text=Check the text we read');await p.fill('#resumeText','PROJECTS\nSolar Car | 2023\n• Built a battery pack that ran for 300 miles without stopping during a national student race event\nMore words here to pass the minimum.');await p.click('text=Update questions');await p.waitForTimeout(100);a(await p.evaluate(()=>db.questions.some(q=>/Solar Car/.test(q.text))));
 await p.click('text=Remove resume');await p.click('#confirm .danger');await p.waitForSelector('#drop');a.equal(await p.evaluate(()=>db.attempts.length),1);
 a.deepEqual(errs,[]);
 // phone width, reduced motion, old file:// notice
 await p.setViewportSize({width:390,height:800});for(const v of ['home','stories','coach','ceo','resume','progress']){await p.goto(L.U+'#'+v);await p.waitForTimeout(80);a.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390,v)}await p.goto(L.U+'#coach');await p.waitForTimeout(80);await shot('m',0);
-await p.emulateMedia({reducedMotion:'reduce'});a.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.sea svg')).animationName),'none');
+await p.emulateMedia({reducedMotion:'reduce'});await p.goto(L.U+'#home');a.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.dawn .face')).animationName),'none');
 await p.goto('file://'+require('path').join(__dirname,'..','index.html'));a(await p.isVisible('#fileNotice'));await b.close()});

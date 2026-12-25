@@ -87,6 +87,16 @@ const lengthWarning = (sec) => `Runs ${plural(Math.max(1, Math.round(sec - A.LIM
 const VIEWS = { home: renderHome, resume: renderResume, stories: renderStories, coach: renderCoach, ceo: renderCoach, progress: renderProgress, cards: () => { main.innerHTML = Deck.page(); }, companies: () => { main.innerHTML = Firms.page(); }, meet: () => { main.innerHTML = Meet.page(); }, creator: () => { main.innerHTML = Creator.page(); } };
 let progressAt = 0; // where you were in Progress when you opened an attempt
 let view = 'home', firmScroll = 0; // where you were in the list of companies
+/* Phones: the whole menu, opened from the bar at the bottom. */
+function drawer(on) {
+  const b = $('#tabs button');
+  document.body.classList.toggle('drawer', on);
+  b.setAttribute('aria-expanded', on); b.textContent = on ? 'Close' : 'Menu';
+}
+$('#menu').addEventListener('toggle', () => { if ($('#menu').open && document.body.classList.contains('drawer')) $('#menu').scrollIntoView({ block: 'start' }); });
+$('#menu').addEventListener('click', (e) => { if (e.target.closest('.menu-pop button, .menu-pop a')) drawer(false); });
+$('#nav').addEventListener('click', (e) => { if (e.target.closest('a')) drawer(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('drawer')) { drawer(false); $('#tabs button').focus(); } });
 function route() {
   const was = view, next = location.hash.slice(1).split('/')[0], back = view === 'companies' && next === 'companies' && !$('#firms') && !Firms.isOpen();
   if (session && next !== session.kind) { location.hash = session.kind; toast('Finish or cancel this recording first.'); return; }
@@ -94,9 +104,8 @@ function route() {
   view = VIEWS[next] ? next : 'home';
   fresh = null;
   document.body.dataset.view = view;
-  $$('#nav a').forEach((a) => (a.hash === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-  const nav = $('#nav'), here = nav.querySelector('[aria-current]');
-  if (here && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2; // phones: one row that slides
+  drawer(false);
+  $$('#nav a, #tabs a').forEach((a) => (a.hash === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   VIEWS[view]();
   document.title = view === 'companies' && Firms.isOpen() ? `${$('main h1').textContent} · Your Friend, Speaker Coach` : 'Your Friend, Speaker Coach';
   window.scrollTo(0, back ? firmScroll : 0);
@@ -372,11 +381,11 @@ function renderCoach() {
   if (!storyById(setup.storyId)) setup.storyId = [...db.stories].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id || '';
   if (!ceo && setup.cat && !questionPool().length) setup.cat = '';
   setup.q ||= randomQuestion();
-  main.innerHTML = `${setup.step === 'pick' ? Guides.html(view) : `<h1 class="sr">${ceo ? 'CEO Mode' : 'Coach'}</h1>`}
-    ${stepBar(setup.step === 'pick' ? 1 : 2)}
+  main.innerHTML = `${`<h1 class="sr">${ceo ? 'CEO Mode' : 'Coach'}</h1>`}
+    ${setup.step === 'pick' ? '' : stepBar(2)}
     ${SR ? '' : '<p class="notice in">This browser has no speech recognition. Open this page in Google Chrome or Microsoft Edge on a computer to record. If you opened it from an app like LinkedIn or Instagram, copy the link and open it in Chrome.</p>'}
     ${SR && PHONE && setup.step !== 'pick' ? '<p class="notice in"><b>On a phone?</b> You still get your transcript and scorecard here. To play your answer back too, use Chrome on a computer.</p>' : ''}
-    ${setup.step === 'pick' ? (ceo ? CEO_FIT : '') + pickStep(setup, ceo) + (ceo ? '' : prepGuide()) : readyStep(setup, ceo)}`;
+    ${setup.step === 'pick' ? pickStep(setup, ceo) + (ceo ? CEO_FIT : prepGuide()) : readyStep(setup, ceo)}`;
 }
 /* Who CEO Mode is for, so people who are new to work are not confused by it. */
 const CEO_FIT = `<div class="versus fit"><section class="card yes"><h2>This mode is for you if…</h2><ul><li>You have worked on projects with other people.</li><li>You have had to explain a problem, a choice or a result.</li><li>You want to sound clear in front of a boss, a leader or a client.</li></ul></section>
@@ -394,19 +403,22 @@ function prepGuide() {
     ${PREP.map(([t, list]) => `<details><summary>${t}</summary><ul>${list.map((x) => `<li>${x}</li>`).join('')}</ul></details>`).join('')}</section>`;
 }
 function pickStep(setup, ceo) {
-  const isStory = setup.mode === 'story', pool = questionPool();
-  const cats = ceo ? ['', ...Object.keys(CEO_TOPICS)] : ['', ...CATEGORIES, ...['resume', 'claude'].filter((s) => db.questions.some((q) => q.source === s)).map((s) => SOURCE[s])];
-  return `<section class="stage">
+  const isStory = setup.mode === 'story', pool = questionPool(), g = Guides.about(view), s = storyById(setup.storyId);
+  const cats = ceo ? ['', ...Object.keys(CEO_TOPICS)] : ['', ...CATEGORIES, ...['resume', 'claude'].filter((x) => db.questions.some((q) => q.source === x)).map((x) => SOURCE[x])];
+  const says = isStory ? s?.title || '' : setup.q?.text || '';
+  return `<section class="asks"><div class="ask-say"><p>${isStory ? `Tell ${g.name} your story:` : `${Name.get() ? `${esc(Name.get())}, ` : ''}${g.name} asks you:`}</p><h2 class="${says.length > 90 ? 'long' : ''}">${esc(says)}</h2>
+        <div class="row"><button class="btn pop" data-act="to-ready">Practice this</button>${isStory ? '' : '<button class="btn line" data-act="another">Ask me another</button>'}</div></div><div class="ask-face">${Guides.face(view)}</div></section>
+    ${ceo ? `<p class="ask-who">${g.lead}</p>` : ''}
+    ${Guides.how(view)}
+    <section class="ask-more"><h2>Or choose your own</h2>
       <div class="seg" role="group" aria-label="What to practice">
         <button data-act="mode" data-mode="question" aria-pressed="${!isStory}">${ceo ? 'Executive prompt' : 'Interview question'}</button>
         <button data-act="mode" data-mode="story" aria-pressed="${isStory}" ${db.stories.length ? '' : 'disabled aria-describedby="whyStory"'}>Saved story</button></div>
       ${db.stories.length ? '' : '<p class="why" id="whyStory">Want to practice your own story? <button class="linkish" data-act="go-stories">Add one in Stories</button> first, and it will show up here.</p>'}
-      ${isStory ? `<label class="field"><span>Story</span><select id="pickStory">${db.stories.map((x) => `<option value="${esc(x.id)}" ${x.id === setup.storyId ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
-        <div class="row center"><button class="btn primary big" data-act="to-ready">Use this story</button></div>`
-      : `<div class="chips center" role="group" aria-label="Filter by ${ceo ? 'topic' : 'category'}">${cats.map((c) => `<button class="chip" data-act="pick-cat" data-cat="${esc(c)}" aria-pressed="${setup.cat === c}">${esc(c || 'All')}</button>`).join('')}</div>
-        <div class="pickbar"><p>${plural(pool.length, ceo ? 'prompt' : 'question')}. Choose one, or let us pick.</p><button class="btn primary" data-act="shuffle">Pick one at random</button></div>
-        <ul class="qlist">${pool.map((q, i) => `<li><button data-act="pick-q" data-i="${i}"><span>${esc(q.text)}</span>${setup.cat ? '' : `<small>${esc(q.cat || q.tag)}</small>`}</button></li>`).join('')}</ul>`}
-    </section>`;
+      ${isStory ? `<ul class="ask-list all">${[...db.stories].sort((a, b) => b.updatedAt - a.updatedAt).map((x) => `<li><button data-act="pick-story" data-id="${esc(x.id)}">${esc(x.title)}</button></li>`).join('')}</ul>`
+      : `<div class="cats" role="group" aria-label="Filter by ${ceo ? 'topic' : 'category'}">${cats.map((c) => `<button data-act="pick-cat" data-cat="${esc(c)}" aria-pressed="${setup.cat === c}">${esc(c || 'All')}</button>`).join('')}</div>
+        <ul class="ask-list ${setup.all ? 'all' : ''}">${pool.map((q, i) => `<li><button data-act="pick-q" data-i="${i}">${esc(q.text)}</button></li>`).join('')}</ul>
+        ${pool.length > 10 && !setup.all ? `<button class="btn more-q" data-act="all-q">Show all ${plural(pool.length, ceo ? 'prompt' : 'question')}</button>` : ''}`}</section>`;
 }
 function readyStep(setup, ceo) {
   const isStory = setup.mode === 'story', s = storyById(setup.storyId);
@@ -1170,6 +1182,9 @@ const actions = {
   'practice-ceo': (b) => { Object.assign(setups.ceo, { mode: 'story', storyId: b.dataset.id, focus: [], ticked: new Set(), step: 'ready' }); go('ceo'); },
   mode: (b) => { const setup = cur(); if (setup.focus) setup.focus = []; setup.mode = b.dataset.mode; renderCoach(); },
   shuffle: () => { const setup = cur(); if (setup.focus) setup.focus = []; setup.q = randomQuestion(); setup.mode = 'question'; setup.step = 'ready'; renderCoach(); window.scrollTo(0, 0); },
+  drawer: () => drawer(!document.body.classList.contains('drawer')),
+  another: () => { const setup = cur(), was = setup.q?.text; for (let i = 0; i < 9 && (!setup.q || setup.q.text === was); i++) setup.q = randomQuestion(); if (setup.focus) setup.focus = []; setup.mode = 'question'; renderCoach(); $('[data-act=another]').focus(); },
+  'all-q': () => { cur().all = true; $('.ask-list').classList.add('all'); $('.more-q').remove(); $$('.ask-list button')[10]?.focus(); },
   start: startSession, stop: stopSession, cancel: cancelSession,
   copy: copyPrompt,
   again() {
@@ -1215,8 +1230,9 @@ const actions = {
   guide: (b) => { const id = b.dataset.id; Guides.toggle(id); if (id === 'companies' || id === 'meet') { VIEWS[id](); window.scrollTo(0, 0); return ($('.step-h') || $('#guide .btn')).focus({ preventScroll: true }); } $('#guide').innerHTML = Guides.inner(id); $('#guide [data-act=guide]').focus({ preventScroll: true }); },
   'go-stories': () => go('stories'), 'go-progress': () => go('progress'), 'go-resume': () => go('resume'),
   'home-add': () => { go('stories'); openEditor(); },
-  'pick-cat': (b) => { cur().cat = b.dataset.cat; renderCoach(); $(`[data-act=pick-cat][data-cat="${CSS.escape(b.dataset.cat)}"]`)?.focus(); },
+  'pick-cat': (b) => { const setup = cur(); setup.cat = b.dataset.cat; setup.all = false; setup.q = randomQuestion(); renderCoach(); $(`[data-act=pick-cat][data-cat="${CSS.escape(b.dataset.cat)}"]`)?.focus(); },
   'pick-q': (b) => { const setup = cur(); setup.at = scrollY; if (setup.focus) setup.focus = []; setup.mode = 'question'; setup.q = questionPool()[+b.dataset.i]; setup.step = 'ready'; renderCoach(); window.scrollTo(0, 0); },
+  'pick-story': (b) => { const setup = cur(); if (setup.focus) setup.focus = []; setup.at = scrollY; setup.storyId = b.dataset.id; cur().step = 'ready'; renderCoach(); window.scrollTo(0, 0); },
   'to-ready': () => { cur().step = 'ready'; renderCoach(); window.scrollTo(0, 0); },
   'to-pick': () => { const setup = cur(); setup.step = 'pick'; renderCoach(); window.scrollTo(0, setup.at || 0); setup.at = 0; },
   'resume-file': () => $('#resumeFile').click(),
@@ -1258,7 +1274,6 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const { id, value } = e.target;
-  if (id === 'pickStory') { const setup = cur(); if (setup.focus) setup.focus = []; setup.storyId = value; renderCoach(); }
   if (e.target.name === 'check') setups.ceo.ticked[e.target.checked ? 'add' : 'delete'](value);
   if (id === 'addAnswer' && value) {
     const t = $('#editor [name=answers]'), lines = t.value.split('\n').map((x) => x.trim()).filter(Boolean);
@@ -1274,7 +1289,7 @@ document.addEventListener('change', (e) => {
 $('#editor').addEventListener('submit', (e) => { e.preventDefault(); submitEditor(); });
 $('#editor').addEventListener('cancel', (e) => { e.preventDefault(); closeEditor(); });
 // Choosing Coach or CEO Mode in the menu always starts at step 1.
-$('#nav').addEventListener('click', (e) => {
+for (const bar of [$('#nav'), $('#tabs')]) bar.addEventListener('click', (e) => {
   const s = setups[e.target.hash?.slice(1)];
   if (s && !session) { s.step = 'pick'; if (e.target.hash === location.hash) route(); }
 });

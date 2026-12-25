@@ -1,1 +1,1 @@
-const L=require('./lib'),a=require('assert');L.run(async()=>{const{b,p,errs}=await L.open();await p.goto(L.U);await p.click('text=Record your first answer');await p.waitForSelector('.qlist button');a.deepEqual(errs,[]);await b.close()});
+const L=require('./lib'),a=require('assert');L.run(async()=>{const{b,p,errs}=await L.open();await p.goto(L.U);await p.click('text=Record your first answer');await p.waitForSelector('.ask-list button');a.deepEqual(errs,[]);await b.close()});

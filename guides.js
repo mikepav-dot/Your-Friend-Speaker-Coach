@@ -109,12 +109,13 @@ const Guides = (() => {
   }
   const hide = (id) => { if (!hidden.includes(id)) toggle(id); };
   /* A page with "flow" opens with only its main idea. Continue then shows the page one step at a time. */
+  const how = (id) => `<details class="how-it"><summary>How this works</summary><ol>${GUIDES[id].steps.map((x) => `<li>${x}</li>`).join('')}</ol><p><b>Tip:</b> ${GUIDES[id].tip}</p></details>`;
   function inner(id) {
     const g = GUIDES[id];
     return hidden.includes(id)
       ? `<section class="guide-bar" aria-label="${g.page}"><h1>${g.page}${g.extra ? `<span class="bar-n">${g.extra}</span>` : ''}</h1><button class="guide-min" data-act="guide" data-id="${id}" aria-expanded="false">${draw(id)}<span>Ask ${g.name} how this works</span></button></section>`
-      : `<section class="guide" aria-label="How this page works">${TIDE}<div class="say"><h1 class="sr">${g.page}</h1><h2>${g.head}</h2><p class="hi"><b>Hi${Name.get() ? ` ${esc(Name.get())}` : ''}, I’m ${g.name}. ${g.job}</b> ${g.lead}</p>${g.flow ? `<button class="btn pop st-go" data-act="guide" data-id="${id}" aria-expanded="true">Continue</button></div>` : `<ol>${g.steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol><p class="host-tip"><b>Tip:</b> ${g.tip}</p>
+      : `<section class="guide" aria-label="How this page works">${TIDE}<div class="say"><h1 class="sr">${g.page}</h1><h2>${g.head}</h2><p class="hi"><b>Hi${Name.get() ? ` ${esc(Name.get())}` : ''}, I’m ${g.name}. ${g.job}</b> ${g.lead}</p>${g.flow ? `<button class="btn pop st-go" data-act="guide" data-id="${id}" aria-expanded="true">Continue</button></div>` : `${how(id)}
         <button class="btn sm" data-act="guide" data-id="${id}" aria-expanded="true">Got it, hide this</button></div>`}<div class="host">${draw(id, true)}</div></section>`;
   }
-  return { face: draw, html: (id) => `<div id="guide">${inner(id)}</div>`, inner, toggle, hide, intro: (id) => !!GUIDES[id].flow && !hidden.includes(id), tip: (id) => GUIDES[id].tip, bar: (id) => `<section class="guide-bar"><h1>${GUIDES[id].page}</h1></section>`, note: (id, text) => `<div class="guide-note">${draw(id)}<p>${text}</p></div>` };
+  return { about: (id) => GUIDES[id], how, face: draw, html: (id) => `<div id="guide">${inner(id)}</div>`, inner, toggle, hide, intro: (id) => !!GUIDES[id].flow && !hidden.includes(id), tip: (id) => GUIDES[id].tip, bar: (id) => `<section class="guide-bar"><h1>${GUIDES[id].page}</h1></section>`, note: (id, text) => `<div class="guide-note">${draw(id)}<p>${text}</p></div>` };
 })();

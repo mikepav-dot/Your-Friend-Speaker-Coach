@@ -122,7 +122,7 @@ function renderHome() {
     { to: 'companies', title: `${firmsPlus()} companies`, text: 'Find a place that fits you', act: 'go-companies' },
     { to: 'meet', title: 'Get interviews', text: 'Meet people, write to them', act: 'go-meet' },
   ];
-  main.innerHTML = `<section class="hero">
+  main.innerHTML = `<section class="hero">${Figures.burst}
       <svg class="dawn" viewBox="0 0 520 480" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
         <g class="rings"><circle cx="290" cy="215" r="200"/><circle cx="290" cy="215" r="245"/></g><circle class="sun" cx="290" cy="215" r="158"/>
         <g class="coach">
@@ -148,7 +148,7 @@ function renderHome() {
       <div class="hero-in">${Name.get() ? `<p class="hero-hi">${t || n ? 'Welcome back' : 'Hi'}, ${esc(Name.get())}!</p>` : ''}<h1>Say it out loud here first.</h1>
         <p>Practice your interview answers with a calm, honest friend. Hit record, start talking, and find out what to fix before the real thing.</p>
         <button class="btn hero-go" data-act="go-coach">${t ? 'Record another answer' : 'Record your first answer'}</button>${t ? '<button class="btn hero-go second" data-act="go-progress">See your progress</button>' : ''}</div></section>
-    <section class="paths" aria-labelledby="pathsH"><h2 id="pathsH">What else can I do here?</h2><div class="path-grid">${paths.map((p) => `<button class="path" data-to="${p.to}" data-act="${p.act}">${Guides.face(p.to)}<span><b>${p.title}</b>${p.text}</span></button>`).join('')}</div>
+    <section class="paths" aria-labelledby="pathsH"><h2 id="pathsH">What else can I do here?</h2><div class="path-grid">${paths.map((p) => `<button class="path" data-to="${p.to}" data-act="${p.act}">${Figures.stand(p.to)}<span><b>${p.title}</b>${p.text}</span></button>`).join('')}</div>
       <div class="row path-more"><button class="btn" data-act="go-ceo">CEO Mode, if you have work experience</button><button class="btn" data-act="go-cards">${CARDS.length} flashcards</button><button class="btn" data-act="start-open">Not sure? Help me start</button></div>
       <details class="fold"><summary>Is it private, and which browser should I use?</summary><ul><li><b>Your data stays with you.</b> Your name, stories, resume text and scores are saved only in this browser. There is no account, and the maker of this app cannot see them. Clearing your browsing data deletes them, so download a backup from the More menu.</li>
         <li><b>Use Google Chrome or Microsoft Edge.</b> Recording works best there, on a computer. While you record, the browser sends your audio to its own speech service (Google or Microsoft) to make the transcript.</li></ul></details></section>
@@ -164,15 +164,15 @@ function renderResume(open) {
   for (const q of mine) groups.set(q.group, [...(groups.get(q.group) || []), q]);
   const row = (q) => `<li><span>${esc(q.text)}</span><button class="btn sm" data-act="practice-q" data-id="${esc(q.id)}" aria-label="Practice: ${esc(q.text)}">Practice</button><button class="btn quiet sm" data-act="drop-q" data-id="${esc(q.id)}" aria-label="Remove: ${esc(q.text)}">Remove</button></li>`;
   const textBox = (label, btn) => `<label class="field"><span>${label}</span><textarea id="resumeText" rows="12" placeholder="Paste your resume text here">${esc(r?.text || '')}</textarea></label><div class="row"><button class="btn" data-act="resume-text">${btn}</button></div>`;
-  main.innerHTML = `${Guides.html('resume')}${r ? '<div class="head"><div></div><div class="row"><button class="btn" data-act="resume-file">Upload a new PDF</button><button class="btn quiet" data-act="drop-resume">Remove resume</button></div></div>' : ''}
-    <p class="notice in" id="resumeMsg" role="alert" hidden></p>
+  const alertBox = '<p class="notice in" id="resumeMsg" role="alert" hidden></p>';
+  main.innerHTML = `${Guides.html('resume', r ? '' : `<div class="act drop" id="drop"><button class="btn pop big" data-act="resume-file">Upload your resume</button><p>Choose a PDF, or drop it right here.</p>${alertBox}
+      <details class="notes"><summary>No PDF? Paste the text instead</summary>${textBox('Resume text', 'Make questions')}</details></div>`)}${r ? '<div class="head"><div></div><div class="row"><button class="btn" data-act="resume-file">Upload a new PDF</button><button class="btn quiet" data-act="drop-resume">Remove resume</button></div></div>' : ''}
+    ${r ? alertBox : ''}
     ${r ? `<section class="card"><h2>${mine.length ? `${plural(mine.length, 'question')} from your resume` : 'No questions could be made yet'}</h2>
         <p class="sub">${mine.length ? `Made from ${esc(r.name || 'your resume')} by simple rules, so a few may read oddly. Remove any you do not want.` : 'We could not find jobs, projects or bullets. Check the text below. A heading such as “Experience” or “Projects” on its own line helps.'}</p>
         ${[...groups].map(([g, qs], i) => `<details class="rgroup" data-group="${esc(g)}" ${(Array.isArray(open) ? open.includes(g) : i === 0) ? 'open' : ''}><summary>${esc(g)} <small>${plural(qs.length, 'question')}</small></summary><ul class="rlist">${qs.map(row).join('')}</ul></details>`).join('')}
         <details class="notes"><summary>Check the text we read from your resume</summary>${textBox('Fix anything that came out wrong, then update the questions', 'Update questions')}</details></section>`
-      : `<section class="stage drop" id="drop"><p class="q">Upload your resume as a PDF</p><p class="muted">Drop it here or choose the file.</p>
-        <button class="btn primary big" data-act="resume-file">Choose PDF</button>
-        <details class="notes"><summary>No PDF? Paste the text instead</summary>${textBox('Resume text', 'Make questions')}</details></section>`}
+      : ''}
     ${r ? `<section class="card"><h2>Get 15 deeper questions from Claude</h2>
       <ol class="how"><li><p>Copy your resume with a ready-made prompt. Email, phone and links are left out.</p>
           <label class="field role"><span>Role you are preparing for (optional)</span><input id="resumeRole" value="${esc(r.role)}" placeholder="Consulting analyst"></label>
@@ -238,9 +238,7 @@ function addPasted() {
 const filter = { q: '', tag: '' };
 function renderStories() {
   if (!db.stories.length) {
-    main.innerHTML = `${Guides.html('stories')}<section class="empty">
-      <h2>You have no stories yet.</h2><p>Think of one time you solved a problem, helped someone or learned something. It does not have to be big.</p>
-      <div class="row center"><button class="btn primary big" data-act="new-story">Add your first story</button></div></section>`;
+    main.innerHTML = Guides.html('stories', '<div class="act"><p>Think of one time you solved a problem, helped someone or learned something. It does not have to be big.</p><button class="btn pop big" data-act="new-story">Add your first story</button></div>');
     return;
   }
   main.innerHTML = `${Guides.html('stories')}<div class="head"><div><p class="sub" id="storySummary"></p></div>
@@ -406,8 +404,8 @@ function pickStep(setup, ceo) {
   const isStory = setup.mode === 'story', pool = questionPool(), g = Guides.about(view), s = storyById(setup.storyId);
   const cats = ceo ? ['', ...Object.keys(CEO_TOPICS)] : ['', ...CATEGORIES, ...['resume', 'claude'].filter((x) => db.questions.some((q) => q.source === x)).map((x) => SOURCE[x])];
   const says = isStory ? s?.title || '' : setup.q?.text || '';
-  return `<section class="asks"><div class="ask-say"><p>${isStory ? `Tell ${g.name} your story:` : `${Name.get() ? `${esc(Name.get())}, ` : ''}${g.name} asks you:`}</p><h2 class="${says.length > 90 ? 'long' : ''}">${esc(says)}</h2>
-        <div class="row"><button class="btn pop" data-act="to-ready">Practice this</button>${isStory ? '' : '<button class="btn line" data-act="another">Ask me another</button>'}</div></div><div class="ask-face">${Guides.face(view)}</div></section>
+  return `<section class="asks">${Figures.burst}<div class="ask-say"><p>${isStory ? `Tell ${g.name} your story:` : `${Name.get() ? `${esc(Name.get())}, ` : ''}${g.name} asks you:`}</p><h2 class="${says.length > 90 ? 'long' : ''}">${esc(says)}</h2>
+        <div class="row"><button class="btn pop" data-act="to-ready">Practice this</button>${isStory ? '' : '<button class="btn line" data-act="another">Ask me another</button>'}</div></div><div class="ask-face">${Figures.stand(view)}</div></section>
     ${ceo ? `<p class="ask-who">${g.lead}</p>` : ''}
     ${Guides.how(view)}
     <section class="ask-more"><h2>Or choose your own</h2>
@@ -914,8 +912,7 @@ function progressOptions() {
 function renderProgress() {
   const opts = progressOptions();
   if (!opts.size) {
-    main.innerHTML = `${Guides.html('progress')}<section class="empty"><h2>No attempts yet</h2><p>Record an answer in the Coach and it will show up here.</p>
-      <div class="row center"><button class="btn primary" data-act="go-coach">Go to the Coach</button></div></section>`;
+    main.innerHTML = Guides.html('progress', '<div class="act"><p>No attempts yet. Record one answer in the Coach, and your score will show up here.</p><button class="btn pop big" data-act="go-coach">Go to the Coach</button></div>');
     return;
   }
   if (!opts.has(progressKey)) progressKey = opts.keys().next().value;
@@ -1309,7 +1306,7 @@ window.addEventListener('resize', () => {
   resizeTimer = setTimeout(() => $('#c1') && drawCharts(seriesFor(progressKey).map((a) => ({ a, m: metrics(a), g: gradeOf(a) }))), 120);
 });
 
-const waveLabel = () => { $('#waveBtn').textContent = document.body.classList.contains('still') ? 'Turn on wave animation' : 'Turn off wave animation'; };
+const waveLabel = () => { $('#waveBtn').textContent = document.body.classList.contains('still') ? 'Turn on movement' : 'Turn off movement'; };
 try { document.body.classList.toggle('still', localStorage.getItem('speaker-coach-still') === '1'); } catch { /* default: on */ }
 waveLabel();
 $('#fileNotice').hidden = location.protocol !== 'file:';

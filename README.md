@@ -60,6 +60,8 @@ Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web
 | `words.js` | Sharper transcripts: your names, your fixes, the microphone check |
 | `share.js` | The share buttons and the feedback box |
 | `guides.js` | The section hosts: what they say and how they are drawn |
+| `figures.js` | The same hosts standing full height, with everything that moves around them |
+| `pattern.svg`, `pattern-light.svg` | The faint little logos in the background |
 | `app.js` | Screens, recording and storage |
 | `tests` | Automatic checks. Run them with `node tests/run.js` (needs Node and Playwright) |
 | `CLAUDE.md` | The project's rules, for anyone changing it with Claude |

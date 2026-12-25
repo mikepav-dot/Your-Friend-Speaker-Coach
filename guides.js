@@ -84,13 +84,43 @@ const Guides = (() => {
       prop: '<rect x="222" y="284" width="136" height="80" rx="9" fill="#15222b"/><rect x="230" y="292" width="120" height="66" rx="4" fill="#fffdf9"/><rect x="242" y="330" width="16" height="22" fill="#8fd0cd"/><rect x="266" y="322" width="16" height="30" fill="#55aeb8"/><rect x="290" y="312" width="16" height="40" fill="#1b8a80"/><rect x="314" y="301" width="16" height="51" fill="#17658a"/>' + line('M242 320l22-9 24-8 24-7', '#f58a70', 3.5) + '<ellipse cx="222" cy="324" rx="12" ry="10" fill="#efc095"/><ellipse cx="358" cy="324" rx="12" ry="10" fill="#dba476"/>' },
   };
 
-  /* The pieces of a head, shared by the round portraits here and the standing figures in figures.js */
+  /* Everyone has their own expression: eyes (left and right), where they look, eyebrows, mouth */
+  const LOOKS = {
+    stories: { eyes: ['wide'], look: [2, 0], brows: 'M253 150c7-8 16-9 24-4M303 146c8-5 17-4 24 4', mouth: 'telling' },
+    coach: { eyes: ['open'], look: [0, 1], brows: 'M252 150c9-3 18 0 26 7M302 157c8-7 17-10 26-7', mouth: 'grit' },
+    resume: { eyes: ['open'], look: [4, 0], brows: 'M254 154c7-4 15-4 22-1M303 145c7-7 17-6 23 1', mouth: 'smirk' },
+    ceo: { eyes: ['calm'], look: [0, 0], brows: 'M254 158c7-4 15-5 23-2M304 152c7-6 15-6 22-1', mouth: 'calm' },
+    cards: { eyes: ['open', 'wink'], look: [1, 0], brows: 'M254 151c7-8 16-8 22-3M304 158c7-3 15-3 21 0', mouth: 'cheeky' },
+    companies: { eyes: ['open'], look: [4, -3], brows: 'M253 151c8-7 17-7 25-2M302 147c8-6 18-6 26 1', mouth: 'dream' },
+    meet: { eyes: ['happy'], look: [0, 0], brows: 'M252 153c8-7 18-8 26-3M302 150c8-5 18-4 26 3', mouth: 'laugh' },
+    progress: { eyes: ['star'], look: [0, 0], brows: 'M251 149c7-9 18-11 27-6M302 143c9-5 20-3 27 6', mouth: 'amazed' },
+  };
+  /* The pieces of a head, shared by the round portraits here and the big scenes in figures.js */
   function parts(id) {
-    const p = PEOPLE[id], lip = p.lips || '#8d3b34';
-    const eyes = [266, 314].map((x) => `<path fill="#fff" d="M${x - 10} 174c4-9 16-9 20 0-4 6-16 6-20 0Z"/><circle cx="${x}" cy="172.500" r="5.200" fill="${p.eye}"/><circle cx="${x + 1.7}" cy="170.500" r="1.700" fill="#fff"/>${line(`M${x - 10} 173c4-8 16-8 20 0`, p.brow === '#8b8f94' ? '#3b3f45' : p.brow)}${p.woman ? line(x < 290 ? `M${x - 10} 173l-4-3` : `M${x + 10} 173l4-3`, '#2a1c17', 2.5) : ''}`).join('');
-    const brow = p.woman ? line('M255 157c6-5 14-6 21-3M304 154c7-3 15-2 21 3', p.brow, 4) : line('M254 156c7-5 16-6 25-3M301 153c9-3 18-2 25 3', p.brow, 6);
-    const open = `<path fill="${lip}" d="M269 207c14 5 28 5 42 0-2 13-10 19-21 19s-19-6-21-19Z"/><path fill="#fff" d="M272 208.500c12 4 24 4 36 0l-3 6c-10 3-20 3-30 0Z"/>`;
-    const mouth = { open, beard: open, closed: line('M271 211c11 8 27 8 38 0', lip, 4) + (p.lips ? line('M278 215c8 4 16 4 24 0', lip, 3) : '') }[p.smile];
+    const p = PEOPLE[id], x = LOOKS[id];
+    const ears = p.brow === '#8b8f94' ? '#3b3f45' : p.brow;
+    const lash = (cx) => (p.woman ? line(cx < 290 ? `M${cx - 11} 172l-5-4` : `M${cx + 11} 172l5-4`, '#2a1c17', 2.5) : '');
+    const EYES = {
+      open: (cx, [dx, dy] = [0, 0]) => `<path fill="#fff" d="M${cx - 11} 174c4-11 18-11 22 0-4 7-18 7-22 0Z"/><circle cx="${cx + dx}" cy="${172.5 + dy}" r="5.600" fill="${p.eye}"/><circle cx="${cx + dx + 1.8}" cy="${170.4 + dy}" r="1.900" fill="#fff"/>${line(`M${cx - 11} 173c4-10 18-10 22 0`, ears)}${lash(cx)}`,
+      wide: (cx, [dx, dy] = [0, 0]) => `<ellipse cx="${cx}" cy="173" rx="12" ry="12.500" fill="#fff"/><circle cx="${cx + dx}" cy="${173 + dy}" r="6.400" fill="${p.eye}"/><circle cx="${cx + dx + 2}" cy="${170.5 + dy}" r="2.200" fill="#fff"/>${line(`M${cx - 12} 169c4-11 20-11 24 0`, ears)}${lash(cx)}`,
+      calm: (cx) => `<path fill="#fff" d="M${cx - 11} 174h22c-4 7-18 7-22 0Z"/><path fill="${p.eye}" d="M${cx - 5} 174h11a5.500 5.500 0 0 1-11 0Z"/>${line(`M${cx - 12} 174h24`, ears, 3.5)}${lash(cx)}`,
+      happy: (cx) => line(`M${cx - 12} 177c4-12 20-12 24 0`, ears, 4.5),
+      wink: (cx) => line(`M${cx - 12} 172c6 7 18 7 24 0`, ears, 4.5) + line(`M${cx + 12} 172l5-3M${cx + 8} 176l4 4`, ears, 3),
+      star: (cx) => `<circle cx="${cx}" cy="173" r="13.500" fill="#fff"/><path fill="#f29a1f" d="M${cx} 162l3.300 7.200 7.900.9-5.900 5.300 1.600 7.800-6.900-3.900-6.900 3.900 1.600-7.800-5.900-5.300 7.900-.9Z"/>`,
+    };
+    const eyes = EYES[x.eyes[0]](266, x.look) + EYES[x.eyes[1] || x.eyes[0]](314, x.look);
+    const brow = line(x.brows, p.brow, p.woman ? 4.5 : 6);
+    const lip = p.lips || '#7d2f2a', inside = '#7a1f28', tongue = '#f0788a';
+    const mouth = {
+      telling: `<ellipse cx="290" cy="213" rx="13" ry="14" fill="${inside}"/><path fill="${tongue}" d="M280 221c5-5 15-5 20 0-4 8-16 8-20 0Z"/>`,
+      grit: `<path fill="#fff" stroke="${lip}" stroke-width="3" stroke-linejoin="round" d="M263 204c17 6 37 6 54 0 1 21-55 21-54 0Z"/>` + line('M277 207.500v11M290 208.500v12M303 207.500v11', '#d9cfc8', 1.6),
+      smirk: line('M273 214c11 5 26 2 35-9', lip, 4.5) + line('M308 200c4 1 6 5 5 9', p.line, 2.5),
+      calm: line('M273 211c11 6 23 6 34-1', lip, 5) + line('M280 217c7 3 14 3 20 0', lip, 2.5),
+      cheeky: `<path fill="${inside}" d="M266 204c16 5 32 5 48 0-1 17-11 24-24 24s-23-7-24-24Z"/><path fill="#fff" d="M269 206c14 4 28 4 42 0l-3 6c-12 3-24 3-36 0Z"/><path fill="${tongue}" d="M284 219c8-4 18-3 22 1 3 12-1 19-9 19s-14-9-13-20Z"/>`,
+      dream: `<path fill="${inside}" d="M272 206c14 4 26 3 38-3 0 15-8 22-18 22s-18-7-20-19Z"/><path fill="#fff" d="M275 208c12 3 22 2 32-2l-3 6c-9 3-18 3-26 1Z"/>`,
+      laugh: `<path fill="${inside}" d="M260 200c20 6 40 6 60 0 0 22-13 33-30 33s-30-11-30-33Z"/><path fill="#fff" d="M263 202c18 5 36 5 54 0l-3 8c-16 4-32 4-48 0Z"/><path fill="${tongue}" d="M274 225c8-8 24-8 32 0-8 9-24 9-32 0Z"/>`,
+      amazed: `<path fill="${inside}" d="M269 202c14-4 28-4 42 0 4 20-6 34-21 34s-25-14-21-34Z"/><path fill="#fff" d="M271 203c13-3 25-3 38 0l-1 6c-12-2-24-2-36 0Z"/><path fill="${tongue}" d="M276 226c7-7 21-7 28 0-6 10-22 10-28 0Z"/>`,
+    }[x.mouth];
     const cheek = p.cheek || '#f08a6c';
     const head = `${p.woman ? '' : `<ellipse cx="237" cy="178" rx="9" ry="15" fill="${p.shade}"/><ellipse cx="343" cy="178" rx="9" ry="15" fill="${p.shade}"/>`}
       ${fill(p.woman ? WOMAN : MAN, p.skin)}${fill('M322 106c12 8 17 20 17 36v42c0 18-5 31-15 41-8 8-17 14-30 15 19-14 31-36 31-65 0-26 1-49-3-69Z', p.shade)}${p.beard || ''}${brow}<g class="eyes">${eyes}</g>${line('M292 178l4 16c-2 4-8 4-11 2', p.line)}
@@ -119,9 +149,9 @@ const Guides = (() => {
   function inner(id) {
     const g = GUIDES[id], act = acts[id] || '';
     return hidden.includes(id)
-      ? `<section class="guide-bar" aria-label="${g.page}"><h1>${g.page}${g.extra ? `<span class="bar-n">${g.extra}</span>` : ''}</h1><button class="guide-min" data-act="guide" data-id="${id}" aria-expanded="false">${draw(id)}<span>Ask ${g.name} how this works</span></button></section>${act ? `<section class="do-band">${Figures.burst}<div>${act}</div>${Figures.stand(id)}</section>` : ''}`
+      ? `<section class="guide-bar" aria-label="${g.page}"><h1>${g.page}${g.extra ? `<span class="bar-n">${g.extra}</span>` : ''}</h1><button class="guide-min" data-act="guide" data-id="${id}" aria-expanded="false">${draw(id)}<span>Ask ${g.name} how this works</span></button></section>${act ? `<section class="do-band">${Figures.burst}<div>${act}</div>${Figures.scene(id)}</section>` : ''}`
       : `<section class="guide ${g.flow || act ? 'whole' : ''}" aria-label="How this page works">${Figures.burst}<div class="say"><h1 class="sr">${g.page}</h1><h2>${g.head}</h2><p class="hi"><b>Hi${Name.get() ? ` ${esc(Name.get())}` : ''}, I’m ${g.name}. ${g.job}</b> ${g.lead}</p>${g.flow ? `<button class="btn pop st-go" data-act="guide" data-id="${id}" aria-expanded="true">Continue</button></div>` : `${act}${how(id)}
-        <button class="btn sm" data-act="guide" data-id="${id}" aria-expanded="true">Got it, hide this</button></div>`}<div class="host">${Figures.stand(id)}</div></section>`;
+        <button class="btn sm" data-act="guide" data-id="${id}" aria-expanded="true">Got it, hide this</button></div>`}<div class="host">${Figures.scene(id)}</div></section>`;
   }
   return { about: (id) => GUIDES[id], how, parts, face: draw, html: (id, act = '') => { acts[id] = act; return `<div id="guide">${inner(id)}</div>`; }, inner, toggle, hide, intro: (id) => !!GUIDES[id].flow && !hidden.includes(id), tip: (id) => GUIDES[id].tip, bar: (id) => `<section class="guide-bar"><h1>${GUIDES[id].page}</h1></section>`, note: (id, text) => `<div class="guide-note">${draw(id)}<p>${text}</p></div>` };
 })();

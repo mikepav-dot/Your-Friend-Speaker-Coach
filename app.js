@@ -125,6 +125,7 @@ function renderHome() {
   main.innerHTML = `<section class="hero">${Figures.burst}
       <svg class="dawn" viewBox="0 0 520 480" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
         <g class="rings"><circle cx="290" cy="215" r="200"/><circle cx="290" cy="215" r="245"/></g><circle class="sun" cx="290" cy="215" r="158"/>
+        ${Figures.home}
         <g class="coach">
           <path fill="#2b3a4a" d="M138 420c0-70 8-112 44-127l72-27h72l72 27c36 15 44 57 44 127Z"/>
           <path fill="#223040" d="M398 293c36 15 44 57 44 127h-52c4-46 2-90 8-127Z"/>
@@ -148,7 +149,7 @@ function renderHome() {
       <div class="hero-in">${Name.get() ? `<p class="hero-hi">${t || n ? 'Welcome back' : 'Hi'}, ${esc(Name.get())}!</p>` : ''}<h1>Say it out loud here first.</h1>
         <p>Practice your interview answers with a calm, honest friend. Hit record, start talking, and find out what to fix before the real thing.</p>
         <button class="btn hero-go" data-act="go-coach">${t ? 'Record another answer' : 'Record your first answer'}</button>${t ? '<button class="btn hero-go second" data-act="go-progress">See your progress</button>' : ''}</div></section>
-    <section class="paths" aria-labelledby="pathsH"><h2 id="pathsH">What else can I do here?</h2><div class="path-grid">${paths.map((p) => `<button class="path" data-to="${p.to}" data-act="${p.act}">${Figures.stand(p.to)}<span><b>${p.title}</b>${p.text}</span></button>`).join('')}</div>
+    <section class="paths" aria-labelledby="pathsH"><h2 id="pathsH">What else can I do here?</h2><div class="path-grid">${paths.map((p) => `<button class="path" data-to="${p.to}" data-act="${p.act}">${Figures.scene(p.to)}<span><b>${p.title}</b>${p.text}</span></button>`).join('')}</div>
       <div class="row path-more"><button class="btn" data-act="go-ceo">CEO Mode, if you have work experience</button><button class="btn" data-act="go-cards">${CARDS.length} flashcards</button><button class="btn" data-act="start-open">Not sure? Help me start</button></div>
       <details class="fold"><summary>Is it private, and which browser should I use?</summary><ul><li><b>Your data stays with you.</b> Your name, stories, resume text and scores are saved only in this browser. There is no account, and the maker of this app cannot see them. Clearing your browsing data deletes them, so download a backup from the More menu.</li>
         <li><b>Use Google Chrome or Microsoft Edge.</b> Recording works best there, on a computer. While you record, the browser sends your audio to its own speech service (Google or Microsoft) to make the transcript.</li></ul></details></section>
@@ -405,7 +406,7 @@ function pickStep(setup, ceo) {
   const cats = ceo ? ['', ...Object.keys(CEO_TOPICS)] : ['', ...CATEGORIES, ...['resume', 'claude'].filter((x) => db.questions.some((q) => q.source === x)).map((x) => SOURCE[x])];
   const says = isStory ? s?.title || '' : setup.q?.text || '';
   return `<section class="asks">${Figures.burst}<div class="ask-say"><p>${isStory ? `Tell ${g.name} your story:` : `${Name.get() ? `${esc(Name.get())}, ` : ''}${g.name} asks you:`}</p><h2 class="${says.length > 90 ? 'long' : ''}">${esc(says)}</h2>
-        <div class="row"><button class="btn pop" data-act="to-ready">Practice this</button>${isStory ? '' : '<button class="btn line" data-act="another">Ask me another</button>'}</div></div><div class="ask-face">${Figures.stand(view)}</div></section>
+        <div class="row"><button class="btn pop" data-act="to-ready">Practice this</button>${isStory ? '' : '<button class="btn line" data-act="another">Ask me another</button>'}</div></div><div class="ask-face">${Figures.scene(view)}</div></section>
     ${ceo ? `<p class="ask-who">${g.lead}</p>` : ''}
     ${Guides.how(view)}
     <section class="ask-more"><h2>Or choose your own</h2>

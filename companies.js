@@ -2577,11 +2577,11 @@ const Firms = (() => {
   }
   function browse() {
     const step = stepNow();
-    if (step === 'like') return `<div class="play"><div>${top(1, 'What do you like?', 'Pick the one that sounds most like you.')}<div class="pick-grid">${LIKES.map(([v, t]) => `<button class="pick-tile" data-act="firm-like" data-val="${v}">${esc(t)}</button>`).join('')}<button class="pick-tile any" data-act="firm-like" data-val="">I’m not sure yet</button></div></div>${Figures.stand('companies')}</div>`;
+    if (step === 'like') return `<div class="play"><div>${top(1, 'What do you like?', 'Pick the one that sounds most like you.')}<div class="pick-grid">${LIKES.map(([v, t]) => `<button class="pick-tile" data-act="firm-like" data-val="${v}">${esc(t)}</button>`).join('')}<button class="pick-tile any" data-act="firm-like" data-val="">I’m not sure yet</button></div></div>${Figures.scene('companies')}</div>`;
     if (step === 'kind') {
       const fits = COMPANIES.filter((c) => !state.like || c.likes.includes(state.like));
       return `<div class="play"><div>${top(2, 'What kind of work?', state.like ? `These all have places for people who like “${esc(likeName().toLowerCase())}”.` : 'Pick one, or see them all.')}<div class="pick-grid kinds">${GROUPS.map((g) => [g, fits.filter((c) => c.group === g)]).filter(([, x]) => x.length).map(([g, x]) => `<button class="pick-tile ${tone(x[0])}" data-act="firm-group" data-val="${esc(g)}"><b>${esc(g)}</b><span>${x.length}</span></button>`).join('')}<button class="pick-tile any" data-act="firm-group" data-val=""><b>Show me all of them</b><span>${fits.length}</span></button></div>
-        <div class="step-foot"><a class="btn big" href="#companies">Back</a></div></div>${Figures.stand('companies')}</div>`;
+        <div class="step-foot"><a class="btn big" href="#companies">Back</a></div></div>${Figures.scene('companies')}</div>`;
     }
     const found = list(), groups = GROUPS.filter((g) => found.some((c) => c.group === g)), search = !!state.q.trim();
     const fold = !search && !state.saved && groups.length > 1 && found.length > SHORT;

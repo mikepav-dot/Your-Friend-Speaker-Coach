@@ -19,7 +19,7 @@ const serve = (root, port) => new Promise((ok, no) => {
   require('./lib').makeVoice();
   const servers = live ? [] : [await serve(ROOT, 8765), await serve(path.join(__dirname, 'old-version'), 8766)];
   const tests = fs.readdirSync(__dirname).filter((f) => /^\d\d-.*\.js$/.test(f) && !(live && LOCAL_ONLY.test(f)) && (!only.length || only.some((x) => f.includes(x))));
-  // Longest first, eight at a time. More than that makes the browsers too slow to trust.
+  // Longest first, five at a time. The pages are always moving, so more than that makes the browsers too slow to trust.
   const order = ['37', '19', '35', '33', '31', '03', '14'], queue = [...tests].sort((x, y) => (order.indexOf(x.slice(0, 2)) + 1 || 99) - (order.indexOf(y.slice(0, 2)) + 1 || 99)), failed = [];
   const one = (f) => new Promise((done) => {
     const c = spawn(process.execPath, [path.join(__dirname, f)], { env: { ...process.env, TEST_LIVE: live ? '1' : '' } });
@@ -27,7 +27,7 @@ const serve = (root, port) => new Promise((ok, no) => {
     c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });
     c.on('close', (code) => { clearTimeout(stop); console.log(code ? `FAIL  ${f}\n${out}` : `pass  ${f}`); if (code) failed.push(f); done(); });
   });
-  await Promise.all(Array.from({ length: 8 }, async () => { while (queue.length) await one(queue.shift()); }));
+  await Promise.all(Array.from({ length: 5 }, async () => { while (queue.length) await one(queue.shift()); }));
   servers.forEach((s) => s.close());
   console.log(failed.length ? `\n${failed.length} of ${tests.length} failed: ${failed.join(', ')}` : `\nAll ${tests.length} passed.`);
   process.exit(failed.length ? 1 : 0);

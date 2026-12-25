@@ -1,97 +1,70 @@
-/* The eight hosts, standing and moving. Heads come from guides.js; bodies, poses and the things flying around them are here.
-   Every figure is drawn in a 580 by 740 box with the feet at y 770. Movement is in styles.css and stops with "Turn off movement". */
+/* The big scene for each host: their face, a backdrop only they have, and the things that move around them.
+   Heads, clothes and expressions come from guides.js. Every scene is drawn in a 600 by 600 box.
+   Movement is in styles.css and stops with "Turn off movement". */
 const Figures = (() => {
   const line = (d, c, w = 3) => `<path fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`;
   const fill = (d, c) => `<path fill="${c}" d="${d}"/>`;
   const at = (x, y, r, s) => `<g transform="translate(${x} ${y}) rotate(${r})">${s}</g>`;
-  const TORSO = 'M250 254c-32 6-54 14-60 46l18 16c8 52 8 110 4 172h156c-4-62-4-120 4-172l18-16c-6-32-28-40-60-46Z';
-  const WAIST = 'M252 254c-30 6-50 14-56 44l18 16c10 40 14 70 10 104-2 24-8 46-12 70h156c-4-24-10-46-12-70-4-34 0-64 10-104l18-16c-6-30-26-38-56-44Z';
+  const INK = '#15323e', CREAM = '#fffdf9';
 
-  /* Hands point up at 0 degrees. */
-  const HANDS = {
-    open: (c, l) => line('M-12-8l-7-25M-3-12l-3-31M7-11l3-29M15-5l9-22', c, 10) + line('M-14 6l-17-10', c, 11) + `<circle r="19" fill="${c}"/>` + line('M-8 4c5 4 11 4 16 0', l, 2.5),
-    fist: (c, l) => `<rect x="-20" y="-22" width="40" height="38" rx="15" fill="${c}"/>` + line('M-9-20v11M1-21v12M10-19v10M-12 2h16', l, 2.5),
-    point: (c, l) => line('M-6-12l-2-36', c, 11) + `<rect x="-19" y="-18" width="38" height="35" rx="15" fill="${c}"/>` + line('M4-15v10M12-13v9M-12 4h15', l, 2.5),
-  };
-  /* An arm: shoulder, elbow, wrist, then a hand. */
-  function arm(pts, sleeve, p, hand, turn, things = '') {
-    const [[sx, sy], [ex, ey], [wx, wy]] = pts, cx = ex + (wx - ex) * 0.74, cy = ey + (wy - ey) * 0.74;
-    return line(`M${ex} ${ey}L${wx} ${wy}`, p.shade, 25) + line(`M${sx} ${sy}L${ex} ${ey}L${cx} ${cy}`, sleeve, 44) + things + at(wx, wy, turn, HANDS[hand](p.skin, p.line));
-  }
-  const legs = (pts, c, shade) => pts.map(([a, k, f]) => line(`M${a}L${k}L${f}`, c, 58)).join('') + line('M290 500v56', shade, 5);
-  const shoe = (x, y, dir, c, sole) => at(x, y, 0, `<g transform="scale(${dir} 1)">${fill('M-28 20v-32c14-6 40-6 52 0 6 14 34 14 40 32Z', c)}${fill('M-30 18h96v9a5 5 0 0 1-5 5h-86a5 5 0 0 1-5-5Z', sole)}</g>`);
+  /* Things that move around them. Each is centered on 0 0 and about 70 wide. */
+  const star = (c, s = 1) => `<path transform="scale(${s})" fill="${c}" d="M0-30l9 20 21 2-16 15 5 22-19-12-19 12 5-22-16-15 21-2Z"/>`;
+  const bubble = (t, w, c) => { const r = w / 2; return `<path fill="${c}" d="M${-r + 10}-32H${r - 10}a10 10 0 0 1 10 10V12a10 10 0 0 1-10 10H${-r + 36}l-16 16V22H${-r + 10}a10 10 0 0 1-10-10V-22a10 10 0 0 1 10-10Z"/><text y="4" text-anchor="middle" font-family="Lora, Georgia, serif" font-weight="700" font-size="27" fill="${INK}">${t}</text>`; };
+  const typing = (c) => `<path fill="${c}" d="M-38-28h76a10 10 0 0 1 10 10v30a10 10 0 0 1-10 10h-46l-16 16v-16h-14a10 10 0 0 1-10-10v-30a10 10 0 0 1 10-10Z"/><g class="dots" fill="${INK}"><circle cx="-20" cy="-3" r="6"/><circle cy="-3" r="6"/><circle cx="20" cy="-3" r="6"/></g>`;
+  const book = (c) => `<g class="flap">${fill('M-38-22c14-6 28-5 38 4 10-9 24-10 38-4v46c-14-6-28-5-38 4-10-9-24-10-38-4Z', c)}</g>` + line('M0-18v46M-27-8c7-2 13-1 17 2M-27 6c7-2 13-1 17 2M27-8c-7-2-13-1-17 2M27 6c-7-2-13-1-17 2', INK, 3.5);
+  const sheet = (c) => `<path fill="${c}" d="M-24-34h34l16 16v52h-50Z"/><path fill="#15323e33" d="M10-34v16h16Z"/>` + line('M-14-10h24M-14 4h28M-14 18h18', INK, 4);
+  const check = (c) => `<circle r="28" fill="${c}"/>` + line('M-13 1l9 10 17-20', INK, 7);
+  const card = (c) => `<g class="flip3"><rect x="-26" y="-36" width="52" height="72" rx="7" fill="${c}"/>${line('M-13-16h26M-13-2h26M-13 12h15', INK, 4)}</g>`;
+  const bulb = `<g class="glow">${line('M-40-8h-12M40-8h12M-28-36l-9-9M28-36l9-9M0-48v-12', '#ffd166', 6)}</g><path fill="#ffd166" d="M-13 20c0-10-13-15-13-32a26 26 0 0 1 52 0c0 17-13 22-13 32Z"/><rect x="-12" y="23" width="24" height="7" rx="3" fill="${CREAM}"/><rect x="-9" y="33" width="18" height="6" rx="3" fill="${CREAM}"/>`;
+  const watch = `<rect x="-6" y="-42" width="12" height="12" rx="3" fill="${INK}"/><circle r="32" fill="${INK}"/><circle r="25" fill="${CREAM}"/><g class="tick">${line('M0 0v-18', '#e4572e', 6)}</g><circle r="4" fill="${INK}"/>`;
+  const whistle = `<g class="glow">${line('M36-22l14-8M40-6h16', CREAM, 6)}</g>${fill('M-36-16h52a24 24 0 1 1-24 26h-28Z', '#ffd166')}<circle cx="12" cy="10" r="9" fill="${INK}"/>`;
+  const coin = `<g class="flip3"><circle r="28" fill="#ffd166"/><circle r="21" fill="none" stroke="#b57b12" stroke-width="4"/><text y="10" text-anchor="middle" font-family="Lora, Georgia, serif" font-weight="700" font-size="29" fill="#7a4f06">$</text></g>`;
+  const pie = `<circle r="30" fill="${CREAM}"/><g class="tick">${fill('M0 0V-30A30 30 0 0 1 26 15Z', '#ff6b57')}</g>`;
+  const cup = `<g class="steam">${line('M-10-26c-5-7 5-10 0-18M8-26c-5-7 5-10 0-18', CREAM, 5)}</g>${line('M22-8c18-4 18 22 0 20', CREAM, 7)}${fill('M-26-18h50v26c0 24-50 24-50 0Z', CREAM)}${fill('M-26-6h50v12h-50Z', '#19a3bd')}`;
+  const pencil = fill('M-34 10l44-44 16 16-44 44-20 4Z', '#ff9d7e') + fill('M-34 10l16 16-20 4Z', CREAM) + fill('M10-34l8-8 16 16-8 8Z', '#8fd3e0');
+  const arrow = `<g class="glow">${line('M-34 24l22-22 14 12 30-34M10-22h24v24', '#ffd166', 9)}</g>`;
+  const pin = (c) => fill('M0 38c-10-18-26-28-26-46a26 26 0 0 1 52 0c0 18-16 28-26 46Z', c) + `<circle cy="-8" r="10" fill="${CREAM}"/>`;
+  const tie = `<rect x="-32" y="-16" width="64" height="44" rx="6" fill="#c98a5f"/>${line('M-12-18v-10h24v10', '#5d2f1b', 6)}<rect x="-32" y="2" width="64" height="6" fill="#8f573c"/><rect x="-6" y="-2" width="12" height="13" rx="2" fill="#ffd166"/>`;
+  const heart = (c) => fill('M0 28c-44-26-36-58-14-56 8 0 12 6 14 11 2-5 6-11 14-11 22-2 30 30-14 56Z', c);
 
-  /* Things in the air around them */
-  const sheet = (c = '#fffdf9') => `<rect x="-26" y="-34" width="52" height="68" rx="5" fill="${c}"/>` + line('M-14-18h28M-14-6h28M-14 6h20', '#17658a', 4);
-  const check = (c) => `<circle r="25" fill="${c}"/>` + line('M-11 1l8 9 14-18', '#15323e', 6);
-  const star = (c, s = 1) => `<path transform="scale(${s})" fill="${c}" d="M0-28l8 19 20 2-15 14 4 21-17-11-17 11 4-21-15-14 20-2Z"/>`;
-  const bubble = (t, w, c) => { const r = w / 2; return `<path fill="${c}" d="M${-r + 10}-36H${r - 10}a10 10 0 0 1 10 10V10a10 10 0 0 1-10 10H${-r + 40}l-18 18V20H${-r + 10}a10 10 0 0 1-10-10V-26a10 10 0 0 1 10-10Z"/><text y="1" text-anchor="middle" font-family="Lora, Georgia, serif" font-weight="700" font-size="25" fill="#15323e">${t}</text>`; };
-  const card = (c) => `<rect x="-28" y="-38" width="56" height="76" rx="7" fill="${c}"/>` + line('M-14-18h28M-14-4h28M-14 10h16', '#15323e', 4);
-  const book = (c) => fill('M-34-22c12-5 24-4 34 3 10-7 22-8 34-3v44c-12-5-24-4-34 3-10-7-22-8-34-3Z', c) + line('M0-19v44M-24-10c6-2 11-1 15 1M-24 2c6-2 11-1 15 1M24-10c-6-2-11-1-15 1M24 2c-6-2-11-1-15 1', '#15323e', 3);
-  const tower = (w, h, c, win) => { let s = `<rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="4" fill="${c}"/>`; for (let y = -h + 14; y < -14; y += 22) for (let x = -w / 2 + 11; x < w / 2 - 12; x += 17) s += `<rect x="${x}" y="${y}" width="10" height="13" rx="2" fill="${win}"/>`; return s; };
-  const watch = `<rect x="-8" y="-55" width="16" height="16" rx="4" fill="#15222b"/><circle r="42" fill="#15222b"/><circle r="32" fill="#fffdf9"/>${fill('M0 0v-26a26 26 0 1 1-26 26Z', '#f58a70')}${line('M0 0v-20', '#15222b', 5)}<circle r="4" fill="#15222b"/>`;
+  /* Columns that go up and down: [x, width, height, color, window color] */
+  const columns = (list, base, cls) => `<g class="bars ${cls}">${list.map(([x, w, h, c, win]) => {
+    let s = `<rect x="${x}" y="${base - h}" width="${w}" height="${h + 14}" rx="5" fill="${c}"/>`;
+    if (win) for (let y = base - h + 18; y < base - 24; y += 32) for (let k = x + 13; k < x + w - 18; k += 24) s += `<rect x="${k}" y="${y}" width="13" height="18" rx="2" fill="${win}"/>`;
+    return `<g class="col" style="transform-origin:0 ${base + 14}px">${s}</g>`;
+  }).join('')}</g>`;
+  const burstPath = (n, R, r, cx, cy) => Array.from({ length: n * 2 }, (_, i) => { const a = (i * Math.PI) / n - Math.PI / 2, q = i % 2 ? r : R; return `${i ? 'L' : 'M'}${(cx + q * Math.cos(a)).toFixed(1)} ${(cy + q * Math.sin(a)).toFixed(1)}`; }).join('') + 'Z';
 
+  /* clip is where the shoulders stop; the head always comes out over the top. */
+  const BOOK = 'M300 196C240 158 130 156 62 184V486C130 460 240 462 300 500 360 462 470 460 538 486V184C470 156 360 158 300 196Z', BUBBLE = 'M150 104h300a62 62 0 0 1 62 62v262a62 62 0 0 1-62 62H236l-84 76v-76h-2a62 62 0 0 1-62-62V166a62 62 0 0 1 62-62Z', STAR = burstPath(16, 262, 212, 300, 306), GROUND = 'M40 250h520v258H40Z';
   const S = {
-    stories: { torso: WAIST, coat: '#ffb62e', disc: '#f58a70', leg: '#8fc7ea', legShade: '#5f9cc4', shoe: '#e4574c',
-      front: fill('M256 256h68l-10 232h-48Z', '#fffdf9') + line('M256 258l11 230M324 258l-11 230', '#d18a12', 4) + line('M224 420h24M332 420h24', '#d18a12', 4),
-      left: [[[214, 300], [138, 330], [104, 228]], 'open', -18], right: [[[366, 300], [446, 350], [470, 250]], 'fist', 14, at(480, 196, 8, `<g transform="scale(1.9)">${book('#fffdf9')}</g>`)],
-      legs: [['262 500', '256 620', '244 738'], ['318 500', '340 620', '342 738']],
-      air: [[88, 420, -10, bubble('And then…', 142, '#ffd166')], [96, 110, 10, book('#8fd3e0')], [500, 430, 12, star('#ffd166', 1.1)], [524, 92, -8, book('#ffd166')], [40, 610, 0, star('#ff9d7e', .8)]] },
-    coach: { torso: TORSO, coat: '#1fa396', disc: '#ffd166', leg: '#15323e', legShade: '#0c2029', shoe: '#fffdf9', sole: '#f58a70',
-      front: fill('M255 256l35 40 35-40-9-6h-52Z', '#8d5b3d') + fill('M250 254l40 46-30 20-24-58ZM330 254l-40 46 30 20 24-58Z', '#136a62') + line('M290 320v166', '#fffdf9', 5) + line('M259 262c4 40 12 66 26 84M321 262c-4 40-10 66-24 84', '#fffdf9', 4) + '<rect x="268" y="344" width="36" height="18" rx="5" fill="#e8b93c"/><circle cx="304" cy="356" r="14" fill="#e8b93c"/><circle cx="304" cy="356" r="5" fill="#8a6510"/>',
-      stripe: line('M238 512l-10 214M342 512l22 214', '#1fa396', 7),
-      left: [[[210, 302], [128, 332], [126, 232]], 'fist', -6], right: [[[370, 302], [452, 292], [472, 186]], 'fist', 6, at(476, 128, 8, watch)],
-      legs: [['262 500', '244 620', '228 738'], ['318 500', '346 620', '366 738']],
-      air: [[84, 150, -8, bubble('Go!', 84, '#fffdf9')], [62, 440, 0, star('#8fd3e0', 1.2)], [512, 400, 6, bubble('Again!', 108, '#8fd3e0')], [530, 560, 0, star('#fffdf9', .8)], [36, 580, 0, star('#1fa396', .9)]] },
-    resume: { torso: WAIST, coat: '#3fa86a', disc: '#ffb8a3', leg: '#fff0dc', legShade: '#d9bf9f', shoe: '#ffd166', back2: true,
-      front: fill('M258 256l32 74 32-74Z', '#c68a60') + fill('M252 254l38 86-26 14-32-84ZM328 254l-38 86 26 14 32-84Z', '#2c7f4d') + line('M290 352v132', '#2c7f4d', 4) + '<circle cx="300" cy="380" r="5" fill="#fffdf9"/><circle cx="300" cy="412" r="5" fill="#fffdf9"/>',
-      left: [[[214, 300], [128, 372], [212, 440]], 'fist', 96], right: [[[366, 300], [450, 310], [462, 206]], 'fist', 4, at(470, 124, 8, `<rect x="-52" y="-72" width="104" height="138" rx="7" fill="#fffdf9"/><circle cx="-28" cy="-46" r="13" fill="#8fd0cd"/>${line('M-4-52h42M-4-38h28', '#7d1b45', 5)}${line('M-36-16h72M-36 0h72M-36 16h52M-36 36h72', '#a9b8c1', 5)}`)],
-      legs: [['262 500', '262 620', '250 738'], ['318 500', '334 620', '340 738']],
-      air: [[86, 190, -14, sheet()], [60, 330, 0, check('#ffd166')], [524, 340, 0, check('#8fd3e0')], [510, 500, 14, sheet('#ffd166')], [48, 560, -8, sheet('#ffb8a3')], [150, 86, 0, star('#ffd166', .8)]] },
-    ceo: { torso: WAIST, coat: '#e8483f', disc: '#9dcbff', leg: '#e8483f', legShade: '#b9322b', shoe: '#ffd166',
-      front: fill('M256 256h68l-34 92Z', '#fffdf9') + fill('M256 254l34 98-24 22-36-104ZM324 254l-34 98 24 22 36-104Z', '#b9322b') + line('M290 372v112', '#b9322b', 4) + '<circle cx="300" cy="396" r="6" fill="#ffd166"/><circle cx="300" cy="426" r="6" fill="#ffd166"/>' + [[262, 263], [270, 271], [280, 276], [290, 278], [300, 276], [310, 271], [318, 263]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fffdf9"/>`).join(''),
-      left: [[[214, 300], [150, 384], [140, 482]], 'fist', 180, at(140, 500, 0, `${line('M-22 24v-18h44v18', '#5d2f1b', 8)}<rect x="-66" y="20" width="132" height="86" rx="9" fill="#c98a5f"/><rect x="-66" y="54" width="132" height="8" fill="#8f573c"/><rect x="-37" y="36" width="74" height="42" rx="6" fill="#ffd166"/><text y="66" text-anchor="middle" font-family="Lora, Georgia, serif" font-weight="700" font-size="27" fill="#2b170d">CEO</text>`)],
-      right: [[[366, 300], [448, 304], [462, 196]], 'point', 6],
-      legs: [['264 500', '264 620', '256 738'], ['316 500', '336 620', '346 738']],
-      air: [[78, 170, -6, bubble('Short.', 104, '#ffd166')], [66, 300, 5, bubble('Clear.', 104, '#fffdf9')], [516, 330, 0, star('#ffd166', 1.2)], [508, 470, 6, bubble('Results.', 120, '#9dcbff')], [528, 110, 0, star('#fffdf9', .8)]] },
-    cards: { torso: WAIST, coat: '#1fb0a2', disc: '#ffd166', leg: '#f6cfb2', legShade: '#f6cfb2', shoe: '#f0603f',
-      front: fill('M252 253c8 34 68 34 76 0l10 8c-12 46-84 46-96 0Z', '#138378') + fill('M260 251c8 26 52 26 60 0Z', '#f6cfb2'),
-      skirt: fill('M218 470h144l44 150c-60 22-172 22-232 0Z', '#ffd166') + line('M250 490l-18 126M290 490v138M330 490l18 126', '#dba632', 5),
-      left: [[[214, 300], [128, 320], [102, 224]], 'fist', -12, at(94, 166, -14, card('#fffdf9'))], right: [[[366, 300], [452, 320], [478, 224]], 'fist', 12, at(486, 166, 14, card('#f58a70'))],
-      legs: [['262 580', '256 650', '244 738'], ['318 580', '330 650', '338 738']],
-      air: [[178, 66, -16, card('#8fd3e0')], [404, 60, 14, card('#ffd166')], [52, 400, -10, star('#fffdf9', 1)], [526, 400, 10, bubble('Aha!', 92, '#fffdf9')], [42, 560, 8, card('#f58a70')], [536, 570, 0, star('#8fd3e0', .9)]] },
-    companies: { torso: TORSO, coat: '#2f86c5', disc: '#8fd3e0', leg: '#2f86c5', legShade: '#1f669b', shoe: '#ffd166', sole: '#fffdf9',
-      front: fill('M256 256h68l-34 96Z', '#fffdf9') + fill('M283 268h14l5 10-7 7 7 62-12 16-12-16 7-62-7-7Z', '#ffb62e') + fill('M254 254l36 106-24 20-36-106ZM326 254l-36 106 24 20 36-106Z', '#1f669b') + line('M290 382v102', '#1f669b', 4) + '<circle cx="301" cy="404" r="6" fill="#ffd166"/>',
-      left: [[[210, 302], [130, 374], [204, 446]], 'fist', 96], right: [[[370, 302], [444, 362], [478, 278]], 'open', 20, `<g class="grow">${at(446, 236, 0, tower(50, 116, '#fffdf9', '#2f7f97'))}${at(500, 236, 0, tower(50, 164, '#ffd166', '#9b4a16'))}${at(550, 236, 0, tower(40, 92, '#f58a70', '#7a1a1c'))}<rect x="412" y="232" width="164" height="12" rx="5" fill="#0d3a50"/></g>`],
-      legs: [['262 500', '250 620', '236 738'], ['318 500', '340 620', '352 738']],
-      air: [[82, 170, -8, bubble('Hiring?', 116, '#ffd166')], [60, 310, 0, star('#fffdf9', 1.1)], [520, 420, 6, star('#ffd166', 1.1)], [46, 560, 0, `<g transform="translate(0 40)">${tower(56, 92, '#f58a70', '#7a1a1c')}</g>`], [530, 600, 0, `<g transform="translate(0 40)">${tower(50, 78, '#8fd3e0', '#17658a')}</g>`]] },
-    meet: { torso: TORSO, coat: '#19a3bd', disc: '#ffd166', leg: '#fff0dc', legShade: '#d9bf9f', shoe: '#19a3bd', sole: '#fffdf9',
-      front: fill('M252 256h76l-14 232h-48Z', '#fffdf9') + fill('M250 256l28 232h-40l-14-226ZM330 256l-28 232h40l14-226Z', '#117d92') + '<g transform="rotate(-5 236 350)"><rect x="196" y="318" width="84" height="56" rx="7" fill="#fffdf9"/><path fill="#cf2a74" d="M196 325a7 7 0 0 1 7-7h70a7 7 0 0 1 7 7v13h-84Z"/><text x="238" y="334" text-anchor="middle" font-family="Lora, Georgia, serif" font-weight="700" font-size="14" fill="#fff">HELLO</text><text x="238" y="363" text-anchor="middle" font-family="Lora, Georgia, serif" font-weight="700" font-size="22" fill="#2b170d">Leo</text></g>',
-      left: [[[210, 302], [130, 368], [74, 330]], 'open', -62], right: [[[370, 302], [446, 250], [456, 142]], 'open', 8], wave: true,
-      legs: [['262 500', '240 620', '222 738'], ['318 500', '342 620', '356 738']],
-      air: [[96, 160, -10, bubble('Hi!', 76, '#fffdf9')], [522, 310, 8, bubble('Hello!', 104, '#8fd3e0')], [52, 480, 0, star('#8fd3e0', 1.2)], [520, 470, -6, bubble('Coffee?', 118, '#ffd166')], [530, 620, 0, star('#fffdf9', .8)]] },
-    progress: { torso: TORSO, coat: '#ff7a54', disc: '#ffc36b', leg: '#8fc7ea', legShade: '#5f9cc4', shoe: '#fffdf9', sole: '#e4574c', jump: true,
-      front: fill('M252 253c8 34 68 34 76 0l10 8c-12 46-84 46-96 0Z', '#d2532f') + fill('M260 251c8 24 52 24 60 0Z', '#efc095') + line('M212 372l44 22 36-40 34 24 40-46', '#fffdf9', 12),
-      left: [[[210, 302], [128, 256], [112, 148]], 'fist', -8], right: [[[370, 302], [452, 256], [468, 148]], 'fist', 8],
-      legs: [['262 500', '206 590', '230 700'], ['318 500', '376 590', '418 694']],
-      behind: `<g class="bars">${[[46, 90, '#8fd3e0'], [500, 210, '#ffd166'], [546, 330, '#f58a70'], [92, 140, '#1fa396']].map(([x, h, c]) => `<rect x="${x - 20}" y="${770 - h}" width="40" height="${h}" rx="4" fill="${c}"/>`).join('')}</g>`,
-      air: [[70, 330, 0, star('#ffd166', 1.2)], [514, 330, 0, star('#fffdf9', 1)], [178, 70, 0, star('#8fd3e0', .8)], [410, 66, 0, star('#ffd166', .8)], [66, 460, -8, bubble('Yes!', 90, '#fffdf9')]] },
+    stories: { clip: BOOK, back: fill('M300 214C240 176 130 174 42 200V512C130 486 240 488 300 526 360 488 470 486 558 512V200C470 174 360 176 300 214Z', '#ff7a54') + fill(BOOK, CREAM) + line('M92 226c26-7 52-8 74-4M92 262c18-5 34-6 50-5M92 298c14-3 26-4 38-4M508 226c-26-7-52-8-74-4M508 262c-18-5-34-6-50-5M508 298c-14-3-26-4-38-4', '#ffb62e', 8),
+      orbit: [book('#8fd3e0'), bubble('And then…', 148, '#ffd166'), star('#ffd166'), pencil, bubble('Wow!', 92, '#8fd3e0'), book('#ffd166'), heart('#ff9d7e')] },
+    coach: { clip: STAR, tall: true, back: `<g class="spin">${fill(burstPath(16, 286, 236, 300, 306), '#ff7a54')}</g>` + fill(STAR, '#ffd166'), props: true,
+      orbit: [bubble('Go!', 84, CREAM), whistle, star('#8fd3e0'), bubble('Again!', 112, '#8fd3e0'), watch, star(CREAM, .9), bubble('Nice!', 96, '#ffb199')] },
+    resume: { clip: 'M96 92h408v406H96Z', back: `<g transform="rotate(5 300 300)"><rect x="104" y="84" width="400" height="424" rx="10" fill="#ffd166"/></g><rect x="96" y="84" width="408" height="418" rx="10" fill="${CREAM}"/><circle cx="142" cy="132" r="24" fill="#3fa86a"/>` + line('M126 186h52M126 216h52M126 246h40M126 276h30M424 128h52M424 158h52M424 188h52M434 218h42M446 248h30', '#e79db0', 9),
+      orbit: [check('#ffd166'), sheet('#8fd3e0'), star('#ffb8a3'), check('#8fd3e0'), sheet('#ffd166'), pencil, check('#ffb8a3')] },
+    ceo: { clip: 'M118 104h364v378H118Z', back: `<rect x="84" y="70" width="432" height="446" rx="12" fill="#ffb62e"/><rect x="98" y="84" width="404" height="418" rx="6" fill="#ffd166"/><rect x="118" y="104" width="364" height="378" fill="#7db8ff"/>` + line('M136 400l54-40 46 24 60-84 60 40 108-150', CREAM, 9), props: true,
+      orbit: [coin, bubble('Short.', 108, CREAM), pie, tie, coin, bubble('Clear.', 108, '#ffd166'), arrow] },
+    cards: { clip: 'M130 92h340v408H130Z', back: `<g class="fan1"><rect x="130" y="92" width="340" height="408" rx="20" fill="#1fb0a2"/></g><g class="fan2"><rect x="130" y="92" width="340" height="408" rx="20" fill="#ff7a54"/></g><rect x="130" y="92" width="340" height="408" rx="20" fill="#ffd166"/><rect x="146" y="108" width="308" height="376" rx="12" fill="none" stroke="#fffdf9" stroke-width="6"/>`, props: true,
+      orbit: [bulb, card('#8fd3e0'), star('#ff9d7e'), card(CREAM), bubble('Aha!', 92, '#8fd3e0'), card('#ff9d7e'), star(CREAM, .9)] },
+    companies: { clip: GROUND, back: columns([[36, 84, 250, '#ff7a54', '#7a1a1c'], [112, 74, 372, '#ffd166', '#a35a10'], [414, 74, 420, CREAM, '#2f86c5'], [482, 84, 290, '#8fd3e0', '#17658a']], 496, 'city'), front: `<rect x="20" y="496" width="560" height="22" rx="8" fill="#0d3a50"/>`,
+      orbit: [pin('#ffd166'), bubble('Hiring!', 116, CREAM), star('#8fd3e0'), tie, pin('#ff9d7e'), star('#ffd166'), check('#8fd3e0')] },
+    meet: { clip: 'M150 104h300a62 62 0 0 1 62 62v262a62 62 0 0 1-62 62H150a62 62 0 0 1-62-62V166a62 62 0 0 1 62-62Z', back: `<g transform="translate(20 18)">${fill(BUBBLE, '#ff9d7e')}</g>` + fill(BUBBLE, '#ffd166'), props: true,
+      orbit: [bubble('Hi!', 76, CREAM), cup, typing('#8fd3e0'), heart('#ff9d7e'), bubble('Hello!', 108, '#8fd3e0'), star(CREAM, .9), typing(CREAM)] },
+    progress: { clip: GROUND, back: columns([[30, 64, 130, '#8fd3e0'], [106, 64, 220, '#ffd166'], [182, 64, 330, '#ff9d7e'], [354, 64, 400, '#1fb0a2'], [430, 64, 340, '#ffd166'], [506, 64, 450, '#8fd3e0']], 496, 'loud'), front: `<rect x="14" y="496" width="572" height="22" rx="8" fill="#0d3a50"/>`,
+      orbit: [star('#ffd166'), bubble('Yes!', 90, CREAM), star('#8fd3e0', .8), arrow, star('#ff9d7e'), check('#ffd166'), star(CREAM, .8)] },
   };
 
-  /* Short lines that flash around someone full of energy */
-  const zaps = [[-64, 214], [-38, 226], [38, 226], [64, 214], [-90, 206], [90, 206]].map(([a, r]) => `<path d="M0 ${-r}V${-r - 30}" transform="rotate(${a})"/>`).join('');
-
-  function stand(id) {
-    const s = S[id], { p, back, neck, head } = Guides.parts(id), q = { ...p, skin: p.skin, shade: p.shade };
-    const A = (k, side) => { const [pts, hand, turn, things] = s[k]; return `<g class="limb ${side}${s.wave && k === 'right' ? ' waving' : ''}" style="transform-origin:${pts[0][0]}px ${pts[0][1]}px">${arm(pts, s.coat, q, hand, turn, things)}</g>`; };
-    const f = s.legs.map((l) => l[2].split(' ').map(Number));
-    return `<svg class="stand s-${id}" viewBox="0 40 580 740" aria-hidden="true"><circle class="disc" cx="290" cy="330" r="236" fill="${s.disc}"/>${s.behind || ''}
-      <g class="zaps" transform="translate(290 210)" stroke="#fffdf9" stroke-width="9" stroke-linecap="round">${zaps}</g><ellipse class="ground" cx="290" cy="768" rx="170" ry="12" fill="#000" opacity=".22"/>
-      ${s.air.map(([x, y, r, t], i) => `<g class="fly f${i % 3}" style="animation-delay:-${(i * 0.7).toFixed(1)}s">${at(x, y, r, t)}</g>`).join('')}
-      <g class="bod${s.jump ? ' jump' : ''}"><g class="face">${back}</g>${A('left', 'l')}${A('right', 'r')}
-        ${legs(s.legs, s.leg, s.legShade)}${s.stripe || ''}${shoe(f[0][0], f[0][1], -1, s.shoe, s.sole || '#15222b')}${shoe(f[1][0], f[1][1], 1, s.shoe, s.sole || '#15222b')}${s.skirt || ''}
-        ${neck}${fill(s.torso, s.coat)}${s.front}<g class="face">${head}</g></g></svg>`;
+  function scene(id) {
+    const s = S[id], { p, back, neck, head } = Guides.parts(id), n = s.orbit.length, u = `s-${id}-${Math.random().toString(36).slice(2, 7)}`;
+    const coat = p.outfit.match(/fill="(#\w+)"/)[1];
+    return `<svg class="scene s-${id}" viewBox="0 0 600 600" aria-hidden="true"><clipPath id="${u}"><path d="${s.clip}"/><rect x="-20" y="-60" width="640" height="370"/></clipPath>
+      ${s.back}<g clip-path="url(#${u})"><g transform="translate(-135 -18) scale(1.5)"><g class="face">${back}</g>${neck}${s.tall ? `<rect x="150" y="346" width="280" height="60" fill="${coat}"/>` : ''}${p.outfit}<g class="face">${head}</g>${s.props ? `<g${id === 'ceo' ? ' transform="translate(0 -22)"' : ''}><g class="prop">${p.prop}</g></g>` : ''}</g></g>${s.front || ''}
+      <g class="orbit">${s.orbit.map((x, i) => { const a = (i / n) * 2 * Math.PI - 2.4; return `<g transform="translate(${(300 + 268 * Math.cos(a)).toFixed(1)} ${(300 + 268 * Math.sin(a)).toFixed(1)})"><g class="up"><g class="bob b${i % 3}">${x}</g></g></g>`; }).join('')}</g></svg>`;
   }
-  /* The rays behind everyone: flat, slow, and as wide as the page. */
-  return { stand, burst: '<i class="burst" aria-hidden="true"></i>' };
+  /* What floats around the man on the home page */
+  const home = `<g class="fly f0">${at(92, 96, -8, bubble('Hello!', 108, CREAM))}</g><g class="fly f1">${at(482, 120, 0, star('#ffd166'))}</g><g class="fly f2">${at(462, 250, 6, bubble('Um…', 92, '#8fd3e0'))}</g><g class="fly f1">${at(96, 226, 0, star(CREAM, .9))}</g><g class="fly f2">${at(408, 22, 0, check('#8fd3e0'))}</g><g class="fly f0">${at(168, 18, 8, sheet(CREAM))}</g>`;
+  /* burst: the little logos and rays behind them. Both keep clear of the words. */
+  return { scene, home, burst: '<i class="burst" aria-hidden="true"><i></i></i>' };
 })();

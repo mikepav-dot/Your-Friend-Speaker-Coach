@@ -16,8 +16,8 @@ Plain HTML, CSS and JavaScript with no build step. The README lists what each fi
 **How it should look**
 - Loud, vibrant and inviting on every page, with each page in its own colors. Never bland.
 - Classy, not like a template: a side menu on computers and a bar at the bottom on phones, solid flat colors with no fades, one big moment per page, thin lines instead of boxes, and slightly soft corners instead of round buttons.
-- No little grey words. Text is large and dark enough to read easily.
-- Full of energy: the character on each page stands full height, moves, and fills the space beside the words. Empty areas get the faint pattern of little logos (`pattern.svg`, `pattern-light.svg`), never a plain white box.
+- No little grey words. Text is large, bold and clear, with a plain color behind it. Patterns and rays stay beside the words, never under them.
+- Full of energy: each page has a big, clean face with its own expression, a backdrop only they have (never the same circle for everyone), and many bright things moving around it. No full bodies: the owner tried them and found them less clean. Empty areas get the faint pattern of little logos (`pattern.svg`, `pattern-light.svg`), never a plain white box.
 - Friendly illustrated characters explain each page. The man on the home page is the logo.
 - The font is Lora.
 - No big blank gaps that make people think the page has ended.
@@ -34,10 +34,10 @@ Plain HTML, CSS and JavaScript with no build step. The README lists what each fi
 ## Working on it
 
 - The owner is not a developer. Explain results in plain words, and don't hand over steps that can be done for them.
-- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=37` becomes `?v=38`), or visitors keep the old files:
+- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=38` becomes `?v=39`), or visitors keep the old files:
 
   ```bash
-  sed -i 's/v=37/v=38/g' *.html *.js *.css
+  sed -i 's/v=38/v=39/g' *.html *.js *.css
   ```
 
 - Look at screenshots of the pages you changed, on a computer and on a phone, before publishing.
@@ -67,5 +67,5 @@ node tests/run.js live
 - On phones the microphone goes only to speech recognition, because both cannot use it at once. That is why phones have no playback.
 - If no words are heard, the visitor can type the answer and still get a scorecard. Never send them back to the start.
 - Text sizes are 15, 16, 18, 20, 24, 28, 32, 40, 56 and 76. Corners are 8px, and full-width color bands have none. Gaps go in steps of 4.
-- Standing characters are in `figures.js`; their heads and round portraits are in `guides.js`. All movement stops with “Turn off movement” in the More menu and for people who ask their device for less motion.
+- The big scenes (backdrops and moving things) are in `figures.js`; faces, expressions and round portraits are in `guides.js`. All movement stops with “Turn off movement” in the More menu and for people who ask their device for less motion.
 - Each page's colors are `--hue`, `--hue2`, `--pop` and `--bg` in `styles.css`.

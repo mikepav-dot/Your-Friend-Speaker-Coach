@@ -169,7 +169,7 @@ const Meet = (() => {
     start: () => `<div class="play"><section class="meet-start"><h2 class="step-h" tabindex="-1">No interviews yet? Do these three things today.</h2><ol>
       <li><b>Message one person</b><span>Answer four quick questions and we write it with you.</span></li>
       <li><b>Tell one person you know</b><span>Say exactly what job you are looking for.</span></li>
-      <li><b>Find one event to go to</b><span>On campus, online or in your town.</span></li></ol><a class="btn primary big" href="#meet/write">Write a message now</a></section>${Figures.stand('meet')}</div>`,
+      <li><b>Find one event to go to</b><span>On campus, online or in your town.</span></li></ol><a class="btn primary big" href="#meet/write">Write a message now</a></section>${Figures.scene('meet')}</div>`,
     ways: () => `${h('Ways to meet people', 'Tick what you have done. You do not need them all, and you can start anywhere.')}<div id="meetList">${list()}</div>`,
     build: () => `${h('Who do you want to write to?', 'Pick one. We help you with the words.')}
     <section class="meet-start write-new"><h3>Someone new</h3><p>Answer four quick questions, and we put the message together for you.</p><a class="btn primary big" href="#meet/write${build.link ? '/them">Keep going with my message' : '">Start my message'}</a></section>

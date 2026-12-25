@@ -34,10 +34,10 @@ Plain HTML, CSS and JavaScript with no build step. The README lists what each fi
 ## Working on it
 
 - The owner is not a developer. Explain results in plain words, and don't hand over steps that can be done for them.
-- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=38` becomes `?v=39`), or visitors keep the old files:
+- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=39` becomes `?v=40`), or visitors keep the old files:
 
   ```bash
-  sed -i 's/v=38/v=39/g' *.html *.js *.css
+  sed -i 's/v=39/v=40/g' *.html *.js *.css
   ```
 
 - Look at screenshots of the pages you changed, on a computer and on a phone, before publishing.

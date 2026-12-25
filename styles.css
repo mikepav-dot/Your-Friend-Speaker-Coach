@@ -595,13 +595,13 @@ td:last-child, th:last-child { padding-right: 2px; } td .btn { padding: 8px 10px
 @media (max-width: 400px) { :is(.ready, .recording) .dock .big { padding: 16px 12px; min-width: 0; } }
 
 /* ================= Energy: a scene for each host, rays, and little logos in the background ================= */
-body, #start { background-image: url(pattern.svg?v=38); background-size: 400px; } #start { background-image: url(pattern-light.svg?v=38); }
+body, #start { background-image: url(pattern.svg?v=39); background-size: 400px; } #start { background-image: url(pattern-light.svg?v=39); }
 
 /* The rays and little logos stay on the host's side. The words get a plain color behind them. */
 .guide, .asks, .do-band, .hero { position: relative; isolation: isolate; overflow: hidden; } .hero { --band: #f58a70; } .guide, .asks, .do-band { --band: var(--hue); }
 .burst { position: absolute; inset: 0; z-index: -1; overflow: hidden; } .hero .burst { z-index: -2; }
 .burst i { position: absolute; width: 2600px; height: 2600px; left: calc(76% - 1300px); top: calc(50% - 1300px); border-radius: 50%; background: repeating-conic-gradient(rgb(255 255 255 / .1) 0 9deg, #fff0 9deg 18deg); animation: rays 90s linear infinite; } @keyframes rays { to { transform: rotate(360deg); } }
-.burst::before, .burst::after { content: ""; position: absolute; inset: 0; } .burst::before { background: url(pattern-light.svg?v=38) 0 0 / 400px; } .burst::after { z-index: 1; background: linear-gradient(90deg, var(--band) 46%, transparent 62%); }
+.burst::before, .burst::after { content: ""; position: absolute; inset: 0; } .burst::before { background: url(pattern-light.svg?v=39) 0 0 / 400px; } .burst::after { z-index: 1; background: linear-gradient(90deg, var(--band) 46%, transparent 62%); }
 
 /* On cream pages the logos fill the sides and gaps, and fade out before they reach the words. */
 body:not([data-view=home]) main { background: linear-gradient(90deg, transparent, var(--paper) var(--pad), var(--paper) calc(100% - var(--pad)), transparent); } body main:has(.play) { background: none !important; }
@@ -654,3 +654,5 @@ main { isolation: isolate; } main:has(.play) :is(.tabs, .firm-note, .foot-note),
 /* A button that lifts keeps its lower edge under the mouse, or it would shake there */
 .pick-tile, .path, .firm { position: relative; } :is(.pick-tile, .path, .firm):hover::after { content: ""; position: absolute; inset: 100% 0 -8px; }
 .st-picks button { position: relative; } .st-picks button:hover::after { content: ""; position: absolute; inset: 100% 0 -8px; }
+.hero .hero-calm { margin: 16px 0 0; font-size: 18px; font-weight: 700; max-width: 40ch; }
+.hero .hero-go { margin-right: 12px; } .hero .hero-go.second { margin-left: 0; margin-top: 12px; }

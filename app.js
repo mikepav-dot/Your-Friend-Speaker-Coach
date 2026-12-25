@@ -372,7 +372,7 @@ function renderCoach() {
   if (!storyById(setup.storyId)) setup.storyId = [...db.stories].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id || '';
   if (!ceo && setup.cat && !questionPool().length) setup.cat = '';
   setup.q ||= randomQuestion();
-  main.innerHTML = `${setup.step === 'pick' ? Guides.html(view) : Guides.bar(view)}
+  main.innerHTML = `${setup.step === 'pick' ? Guides.html(view) : `<h1 class="sr">${ceo ? 'CEO Mode' : 'Coach'}</h1>`}
     ${stepBar(setup.step === 'pick' ? 1 : 2)}
     ${SR ? '' : '<p class="notice in">This browser has no speech recognition. Open this page in Google Chrome or Microsoft Edge on a computer to record. If you opened it from an app like LinkedIn or Instagram, copy the link and open it in Chrome.</p>'}
     ${SR && PHONE && setup.step !== 'pick' ? '<p class="notice in"><b>On a phone?</b> You still get your transcript and scorecard here. To play your answer back too, use Chrome on a computer.</p>' : ''}
@@ -410,15 +410,16 @@ function pickStep(setup, ceo) {
 }
 function readyStep(setup, ceo) {
   const isStory = setup.mode === 'story', s = storyById(setup.storyId);
-  return `<section class="stage docked">
+  return `<section class="stage docked ready">
       ${isStory ? `<div class="prompt"><p class="q">${esc(s.title)}</p><div class="tags center">${s.tags.map(tagChip).join('')}</div></div>${notes(s)}`
       : `<div class="prompt"><p class="q">${esc(setup.q.text)}</p>${ceo || !setup.q.tag ? '' : `<div class="tags center">${tagChip(setup.q.tag)}</div>`}</div>
         ${helperNotes(setup.q)}`}
-      ${ceo ? Guides.note('ceo', isStory ? 'Tell me this story as if I run the company and have 90 seconds.' : `Think of one <b>real project of your own</b>, and answer as if I am asking about that one.${setup.q.cat ? ` Try ${CEO_TOPICS[setup.q.cat].think}.` : ''}`) + outline('ceo') + checklist() : outline(K.questionKind(isStory ? { storyId: s.id } : { question: setup.q.text })) + '<ul class="tips"><li>Aim for under 90 seconds.</li><li>When you need to think, pause. Silence beats “um”.</li></ul>'}
+      ${ceo ? Guides.note('ceo', isStory ? 'Tell me this story as if I run the company and have 90 seconds.' : `Think of one <b>real project of your own</b>, and answer as if I am asking about that one.${setup.q.cat ? ` Try ${CEO_TOPICS[setup.q.cat].think}.` : ''}`) + outline('ceo') : outline(K.questionKind(isStory ? { storyId: s.id } : { question: setup.q.text })) + '<ul class="tips"><li>Aim for under 90 seconds.</li><li>When you need to think, pause. Silence beats “um”.</li></ul>'}
+      <div class="dock"><button class="btn" data-act="to-pick">Back</button><button class="btn primary big" data-act="start" ${SR ? '' : 'disabled'}><i class="dot"></i>Start recording</button></div>
+      ${ceo ? checklist() : ''}
       <div class="go">${isStory ? '' : `<button class="btn" data-act="shuffle">${ceo ? 'Another prompt' : 'Another question'}</button>`}
         <label class="inline">Breathe first for <select id="pickWait">${[[3, '3 seconds'], [8, '8 seconds'], [16, '16 seconds'], [32, '32 seconds']].map(([n, t]) => `<option value="${n}" ${setup.wait === n ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       ${Words.setup()}
-      <div class="dock"><button class="btn" data-act="to-pick">Back</button><button class="btn primary big" data-act="start" ${SR ? '' : 'disabled'}><i class="dot"></i>Start recording</button></div>
     </section>
     <p class="fine">While you record, your browser sends the audio to its speech service (Google for Chrome, Microsoft for Edge) to turn it into text, so you need to be online. The transcript is saved only in this browser.</p>`;
 }
@@ -1047,7 +1048,7 @@ function renderCeoScorecard(a, editText) {
     <p class="estline">${ESTIMATE} Every score on this page comes from word lists and microphone levels, not from an understanding of your answer.</p>
     <section class="kpis">
       <div class="kpi"><span>Structured thinking</span><b>${st.score}<small> / 100</small></b>${diff === null ? '' : `<em class="${diff < 0 ? 'mid' : 'good'}">${diff === 0 ? 'Same as your last try' : `${Math.abs(diff)} points ${diff > 0 ? 'up' : 'down'} on your last try`}</em>`}<small>How clearly you linked actions to impact, trade-offs and a structure.</small></div>
-      <div class="kpi"><span>Deliberate pauses</span>${c.hasPauses ? `<b>${c.good}</b>${c.good ? '<em class="good">Silence is a superpower</em>' : '<em class="mid">Try a one-second pause after a key point</em>'}${c.dead ? `<em class="bad">${plural(c.dead, 'stretch').replace('stretchs', 'stretches')} of dead air over 3 seconds</em>` : ''}<small>Silences of 0.5 to 2 seconds. They give people time to take in your point.</small>` : none}</div>
+      <div class="kpi"><span>Deliberate pauses</span>${c.hasPauses ? `<b>${c.good}</b>${c.good ? '<em class="good">Good use of silence</em>' : '<em class="mid">Try a one-second pause after a key point</em>'}${c.dead ? `<em class="bad">${plural(c.dead, 'stretch').replace('stretchs', 'stretches')} of dead air over 3 seconds</em>` : ''}<small>Silences of 0.5 to 2 seconds. They give people time to take in your point.</small>` : none}</div>
       <div class="kpi"><span>Chunks of 8–20 words</span>${c.hasPauses ? `<b>${c.chunkScore}%</b><small>${c.ideal} of ${plural(c.chunks, 'chunk')}. A chunk is what you say between two pauses.</small>` : none}</div>
       <div class="kpi"><span>Fillers in place of a pause</span><b>${c.filled.length}</b>${c.filled.length ? '<em class="mid">Stay silent there instead</em>' : '<em class="good">None found</em>'}<small>Sounds like “um” where a short silence would be stronger.</small></div>
     </section>

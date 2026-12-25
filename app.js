@@ -95,6 +95,8 @@ function route() {
   fresh = null;
   document.body.dataset.view = view;
   $$('#nav a').forEach((a) => (a.hash === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const nav = $('#nav'), here = nav.querySelector('[aria-current]');
+  if (here && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2; // phones: one row that slides
   VIEWS[view]();
   document.title = view === 'companies' && Firms.isOpen() ? `${$('main h1').textContent} · Your Friend, Speaker Coach` : 'Your Friend, Speaker Coach';
   window.scrollTo(0, back ? firmScroll : 0);
@@ -228,7 +230,7 @@ const filter = { q: '', tag: '' };
 function renderStories() {
   if (!db.stories.length) {
     main.innerHTML = `${Guides.html('stories')}<section class="empty">
-      <h2>Add your first story</h2>
+      <h2>You have no stories yet.</h2><p>Think of one time you solved a problem, helped someone or learned something. It does not have to be big.</p>
       <div class="row center"><button class="btn primary big" data-act="new-story">Add your first story</button></div></section>`;
     return;
   }
@@ -655,6 +657,7 @@ function saveAttempt(me, durationSec, text, blob, typed = false) {
   fresh = a.id;
   renderScorecard(a.id);
   window.scrollTo(0, 0);
+  revealScore();
 }
 
 /* The browser sent back no words. Keep the answer: play it, type it, and still get a scorecard. */
@@ -711,8 +714,8 @@ function renderScorecard(id, editText = false) {
   const time = m.durationSec > A.LIMIT_SEC ? [`${m.durationSec - A.LIMIT_SEC}s over the limit`, 'bad'] : ['Within 90 seconds', 'good'];
   const url = audioUrls.get(id);
   main.innerHTML = `${id === fresh ? stepBar(4) : ''}<div class="head"><div><p class="crumb">Scorecard · ${esc(fullDate(a.date))}${a.sample ? ' · Sample' : ''}</p><h1>${esc(a.title || a.question)}</h1></div>
-      <div class="row"><button class="btn primary" data-act="copy">Copy for Claude</button><button class="btn" data-act="again">Practice again</button></div></div>
-    ${summaryCard(coachSummary(m, g))}
+      <div class="row"><button class="btn" data-act="copy">Copy for Claude</button></div></div>
+    ${resultCard(a, g, coachSummary(m, g))}
     ${report(a, g)}
     <h2 class="part">The numbers</h2>
     <section class="kpis">
@@ -756,11 +759,9 @@ function skillRow(r, open) {
 }
 function report(a, g) {
   if (g.score === null) return `<section class="card ungraded"><h2>No grade for this one</h2><p>${g.kind === 'asking' ? 'This question is about what you ask them, so there is no answer to grade. Your timing and delivery are below.' : `There are too few words to grade fairly. Say at least ${K.MIN_WORDS} words, which takes about 15 seconds.`}</p></section>`;
-  const before = db.attempts.filter((x) => x.date < a.date && (x.kind === 'ceo') === (a.kind === 'ceo') && (a.storyId ? x.storyId === a.storyId : !x.storyId && x.question === a.question)).pop();
-  const was = before ? gradeOf(before).score : null, d = was === null ? null : g.score - was;
   const worst = [...g.rows].filter((r) => r.level !== 'strong').sort((x, y) => y.max - y.points - (x.max - x.points)).slice(0, 1);
-  return `<section class="report"><div class="score"><p class="big"><b>${g.score}</b> out of 100</p><div><h2>${gradeWord(g.score)}</h2><p>${d === null ? 'This is your first graded try at this one.' : d === 0 ? 'The same score as your last try.' : `${plural(Math.abs(d), 'point')} ${d > 0 ? 'higher' : 'lower'} than your last try.`} Open any skill to see what you said, why it matters and how to improve it.</p></div></div>
-    ${g.rows.map((r) => skillRow(r, worst.includes(r))).join('')}
+  return `<section class="report"><h2 class="part">Your skills</h2><p class="sub">Open any skill to see what you said, why it matters and how to improve it.</p>
+    <div class="skills">${g.rows.map((r) => skillRow(r, worst.includes(r))).join('')}</div>
     <p class="fine">This grade is a rule-based estimate. It looks for words and patterns, so it can miss a good point or count a weak one. It does not check whether your answer is true or right. Use Copy for Claude for a deeper read.</p></section>`;
 }
 function selfCheck(url) {
@@ -770,11 +771,32 @@ function selfCheck(url) {
 
 /* ---------- Plain-English summary ---------- */
 const joinList = (x) => (x.length < 3 ? x.join(' and ') : `${x.slice(0, -1).join(', ')} and ${x[x.length - 1]}`);
-function summaryCard({ good, fix, score = null }) {
+/* The result: your score, what went well and the one thing to do next. */
+function resultCard(a, g, { good, fix, score = null }) {
   const head = score !== null && score < 45 ? 'Good that you practiced. Here is where to begin.' : !fix.length ? 'That was a strong answer.' : fix.length === 1 ? 'Good answer, with one thing to polish.' : good.length ? 'A solid start. Work on one thing at a time.' : 'Good that you practiced. Here is where to begin.';
-  return `<section class="card summary"><h2>${Name.get() ? head.replace(/[.,]/, (mark) => `, ${esc(Name.get())}${mark}`) : head}</h2>
-    ${good.length ? `<p>You ${joinList(good.slice(0, 4))}.</p>` : ''}
-    ${fix.length ? `<p class="first"><b>Work on this first:</b> ${esc(fix[0])}</p>${fix.length > 1 ? `<p>After that:</p><ul>${fix.slice(1, 3).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}` : '<p class="first">Try it once more from memory, or pick a harder question.</p>'}</section>`;
+  const before = db.attempts.filter((x) => x.date < a.date && (x.kind === 'ceo') === (a.kind === 'ceo') && (a.storyId ? x.storyId === a.storyId : !x.storyId && x.question === a.question)).pop();
+  const was = before && g.score !== null ? gradeOf(before).score : null, d = was === null ? null : g.score - was;
+  return `<section class="summary result${g.score === null ? ' no-score' : ''}">
+    ${g.score === null ? '' : `<div class="ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="bg" cx="100" cy="100" r="88"/><circle class="fg" id="scoreRing" cx="100" cy="100" r="88" pathLength="100" style="stroke-dasharray:${g.score} 100"/></svg><p class="big"><b id="scoreNum">${g.score}</b> out of 100</p></div>`}
+    <div class="res-say"><h2>${Name.get() ? head.replace(/[.,]/, (mark) => `, ${esc(Name.get())}${mark}`) : head}</h2>
+      ${good.length ? `<p>You ${joinList(good.slice(0, 4))}.</p>` : ''}
+      ${g.score === null ? '' : `<p class="res-was">${d === null ? 'This is your first graded try at this one.' : d === 0 ? 'The same score as your last try.' : `${plural(Math.abs(d), 'point')} ${d > 0 ? 'higher' : 'lower'} than your last try.`}</p>`}</div>
+    <div class="res-face">${Guides.face(a.kind === 'ceo' ? 'ceo' : 'coach')}</div>
+    <div class="res-next"><div>${fix.length ? `<p class="first"><b>Work on this first:</b> ${esc(fix[0])}</p>${fix.length > 1 ? `<p>After that:</p><ul>${fix.slice(1, 3).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}` : '<p class="first"><b>Next:</b> try it once more from memory, or pick a harder question.</p>'}</div>
+      <button class="btn primary big" data-act="again">Practice again</button></div></section>`;
+}
+/* Right after you record, the score counts up. It is the one moment worth a little show. */
+function revealScore() {
+  const n = $('#scoreNum'), ring = $('#scoreRing');
+  if (!n || document.body.classList.contains('still') || document.documentElement.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const end = +n.textContent, t0 = performance.now();
+  const step = (t) => {
+    if (!n.isConnected) return;
+    const k = Math.min(1, Math.max(0, (t - t0) / 1100)), v = end * (1 - (1 - k) ** 4);
+    n.textContent = Math.round(v); ring.style.strokeDasharray = `${v} 100`;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  step(t0);
 }
 function delivery(m) {
   const good = [], late = [], over = m.durationSec - A.LIMIT_SEC, top = [...m.fillers].sort((a, b) => b.count - a.count)[0];
@@ -890,8 +912,8 @@ function renderProgress() {
     : diff === 0 ? `Filler words are unchanged since your first attempt, at ${last.fillersPerMin.toFixed(1)} per minute.`
     : `Filler words are ${diff < 0 ? 'down' : 'up'} from ${first.fillersPerMin.toFixed(1)} to ${last.fillersPerMin.toFixed(1)} per minute over ${rows.length} attempts.`;
   const mixed = progressKey === RANDOM || progressKey === CEO_ALL;
-  main.innerHTML = `${Guides.html('progress')}<div class="head"><div><p class="sub">${summary}</p></div>
-      ${progressKey !== RANDOM && progressKey !== CEO_ALL && !progressKey.startsWith('q:') && !storyById(progressKey) ? '' : '<button class="btn primary" data-act="practice-this">Practice this</button>'}</div>
+  main.innerHTML = `${Guides.html('progress')}<section class="trend"><p>${summary}</p>
+      ${progressKey !== RANDOM && progressKey !== CEO_ALL && !progressKey.startsWith('q:') && !storyById(progressKey) ? '' : '<button class="btn primary big" data-act="practice-this">Practice this</button>'}</section>
     <label class="field pick"><span>Show</span><select id="pickProgress">${[...opts].map(([k, t]) => `<option value="${esc(k)}" ${k === progressKey ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
     ${rows.some((r) => r.g.score !== null) ? '<figure class="card"><figcaption>Overall grade<small>Out of 100, higher is better</small></figcaption><div class="chart" id="c0"></div></figure>' : ''}
     <div class="charts"><figure class="card"><figcaption>Filler words per minute<small>Lower is better</small></figcaption><div class="chart" id="c1"></div></figure>
@@ -1018,8 +1040,8 @@ function renderCeoScorecard(a, editText) {
   const missing = CHECKS.filter((k) => st.missing.includes(k.id));
   const none = '<b class="na">–</b><small>No pause data. The microphone level could not be read.</small>';
   main.innerHTML = `${a.id === fresh ? stepBar(4) : ''}<div class="head"><div><p class="crumb">CEO Mode scorecard · ${esc(fullDate(a.date))}${a.sample ? ' · Sample' : ''}</p><h1>${esc(a.title || a.question)}</h1></div>
-      <div class="row"><button class="btn primary" data-act="copy">Copy for Claude</button><button class="btn" data-act="again">Try again</button></div></div>
-    ${summaryCard(ceoSummary(m, c, g))}
+      <div class="row"><button class="btn" data-act="copy">Copy for Claude</button></div></div>
+    ${resultCard(a, g, ceoSummary(m, c, g))}
     ${report(a, g)}
     <h2 class="part">The numbers</h2>
     <p class="estline">${ESTIMATE} Every score on this page comes from word lists and microphone levels, not from an understanding of your answer.</p>

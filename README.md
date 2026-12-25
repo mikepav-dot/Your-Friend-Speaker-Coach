@@ -61,6 +61,8 @@ Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web
 | `share.js` | The share buttons and the feedback box |
 | `guides.js` | The section hosts: what they say and how they are drawn |
 | `app.js` | Screens, recording and storage |
+| `tests` | Automatic checks. Run them with `node tests/run.js` (needs Node and Playwright) |
+| `CLAUDE.md` | The project's rules, for anyone changing it with Claude |
 
 ## Run it on your own computer
 

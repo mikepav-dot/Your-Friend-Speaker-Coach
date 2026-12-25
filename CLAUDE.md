@@ -1,0 +1,68 @@
+# Your Friend, Speaker Coach
+
+A free interview speaking-practice site. Live at https://mikepav-dot.github.io/Your-Friend-Speaker-Coach/
+
+Plain HTML, CSS and JavaScript with no build step. The README lists what each file does. Pushing to `main` publishes the site in about a minute (GitHub Pages).
+
+## The owner's rules
+
+**Never break these**
+- Don't break existing features, and never lose anyone's saved stories or attempts.
+- No personal data in this project: no real resume text, real stories, contact details or names. Every visitor starts with an empty app. The one exception is the Meet the creator page, where the owner asked for their name, photo and LinkedIn link.
+- Free for everyone: no paid services, no account, and everything is saved only in the visitor's own browser.
+- Names typed by visitors must not allow inappropriate words.
+- Only claim as many companies as the site really has.
+
+**How it should look**
+- Loud, vibrant and inviting on every page, with each page in its own colors. Never bland.
+- No little grey words. Text is large and dark enough to read easily.
+- Friendly illustrated characters explain each page. The man on the home page is the logo.
+- The font is Lora.
+- No big blank gaps that make people think the page has ended.
+- Not too much at once: one step at a time, with Continue or Next.
+
+**How it should read**
+- Clear and simple, so anyone knows what to do.
+- CEO Mode is for people with real work experience, and the page says so.
+- Grades come with evidence from the person's own answer and a tip they can use.
+
+**Where things go**
+- Sharing, feedback and Meet the creator are at the bottom of the home page.
+
+## Working on it
+
+- The owner is not a developer. Explain results in plain words, and don't hand over steps that can be done for them.
+- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=33` becomes `?v=34`), or visitors keep the old files:
+
+  ```bash
+  sed -i 's/v=33/v=34/g' *.html *.js
+  ```
+
+- Look at screenshots of the pages you changed, on a computer and on a phone, before publishing.
+- Test before publishing, then test the live site after.
+
+### Tests
+
+They need Node and Playwright with Chromium. Claude Code on the web already has both. They take about a minute.
+
+```bash
+node tests/run.js
+```
+
+```bash
+node tests/run.js live
+```
+
+- To run a few, add part of a name: `node tests/run.js phones resume`.
+- Screenshots go to `tests/out`, which is not saved in the project. `UPDATE_DOCS=1 node tests/run.js first-visit` also refreshes the pictures in the README.
+- `tests/old-version` is an early copy of the site. It proves that data saved back then still opens, so keep it.
+- The microphone and speech are pretend. Only a person with a real phone can check real speech recognition.
+
+### Good to know
+
+- Saved data is in local storage under `story-bank-v1` and names starting with `speaker-coach-`. Never rename them.
+- The site must not contact any other website by itself. The tests fail if it does.
+- On phones the microphone goes only to speech recognition, because both cannot use it at once. That is why phones have no playback.
+- If no words are heard, the visitor can type the answer and still get a scorecard. Never send them back to the start.
+- Text sizes are 15, 16, 18, 20, 24, 28, 32, 40, 56 and 76. Large boxes have 20px corners, small ones 14px, and buttons are round. Gaps go in steps of 4.
+- Each page's colors are `--hue`, `--hue2`, `--pop` and `--bg` in `styles.css`.

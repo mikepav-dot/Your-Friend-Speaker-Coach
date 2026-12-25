@@ -1,3 +1,5 @@
 .DS_Store
 *backup*.json
 *.pdf
+tests/out/
+node_modules/

@@ -1,0 +1,1 @@
+const L=require('./lib'),a=require('assert');L.run(async()=>{const{b,p,errs}=await L.open();await p.goto(L.U);const an=()=>p.evaluate(()=>getComputedStyle(document.querySelector('.dawn .face')).animationName);a.equal(await an(),'nod');await p.click('#menu summary');await p.click('#waveBtn');a.equal(await an(),'none');a.deepEqual(errs,[]);await b.close()});

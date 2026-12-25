@@ -1,0 +1,872 @@
+'use strict';
+const A = Analysis, C = Ceo;
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+const main = $('#main');
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clock = (sec) => `${Math.floor(Math.round(sec) / 60)}:${String(Math.round(sec) % 60).padStart(2, '0')}`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const shortDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const fullDate = (t) => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+/* ---------- Storage ---------- */
+const KEY = 'story-bank-v1';
+let db = { stories: [], attempts: [] };
+
+// Everything read from storage or a backup file passes through here.
+function clean(raw) {
+  const str = (v) => (typeof v === 'string' ? v : '');
+  const num = (v, d) => (Number.isFinite(v) ? v : d);
+  const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object' && typeof x.id === 'string') : []);
+  return {
+    stories: list(raw?.stories).map((s) => ({
+      id: s.id, title: str(s.title) || 'Untitled story', situation: str(s.situation), action: str(s.action), result: str(s.result),
+      tags: TAGS.filter((t) => Array.isArray(s.tags) && s.tags.includes(t)),
+      createdAt: num(s.createdAt, Date.now()), updatedAt: num(s.updatedAt, Date.now()), sample: s.sample === true,
+    })),
+    attempts: list(raw?.attempts).map((a) => ({
+      id: a.id, storyId: str(a.storyId), title: str(a.title), question: str(a.question), tag: str(a.tag), reference: str(a.reference),
+      date: num(a.date, Date.now()), durationSec: Math.max(1, num(a.durationSec, 1)), transcript: str(a.transcript),
+      ignored: Array.isArray(a.ignored) ? a.ignored.filter(Number.isInteger) : [], sample: a.sample === true,
+      // Added with CEO Mode; older attempts have neither field.
+      kind: a.kind === 'ceo' ? 'ceo' : 'coach',
+      pauses: Array.isArray(a.pauses) ? a.pauses.filter((p) => p && Number.isInteger(p.word) && p.word >= 0 && Number.isFinite(p.sec) && p.sec > 0).map(({ word, sec }) => ({ word, sec })) : null,
+    })).sort((x, y) => x.date - y.date),
+  };
+}
+function load() {
+  try { db = clean(JSON.parse(localStorage.getItem(KEY) || '{}')); }
+  catch { toast('Saved data could not be read.'); }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch { toast('Not saved: browser storage is full or blocked. Download a backup from the Data menu.', 7000); return false; }
+}
+const storyById = (id) => db.stories.find((s) => s.id === id);
+const storyWords = (s) => A.countWords(`${s.situation} ${s.action} ${s.result}`);
+const metrics = (a) => A.analyze(a);
+
+/* ---------- Small UI helpers ---------- */
+let toastTimer;
+function toast(msg, ms = 3200) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), ms);
+}
+function ask({ title, body, ok }) {
+  const d = $('#confirm');
+  d.innerHTML = `<form method="dialog"><h2 id="cfTitle">${esc(title)}</h2><p>${esc(body)}</p>
+    <div class="row end"><button class="btn" value="no">Cancel</button><button class="btn danger" value="yes">${esc(ok)}</button></div></form>`;
+  d.returnValue = '';
+  d.showModal();
+  return new Promise((res) => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
+}
+const TRACK_MAX = 120;
+/* The shared time track: 0–2:00 with a tick at the 90-second limit. */
+function track(sec) {
+  const cls = sec > A.LIMIT_SEC ? 'over' : sec > 75 ? 'near' : '';
+  return `<div class="track ${cls}" aria-hidden="true"><i style="width:${Math.min(100, (sec / TRACK_MAX) * 100)}%"></i><b style="left:${(A.LIMIT_SEC / TRACK_MAX) * 100}%"></b></div>`;
+}
+const tagChip = (t) => `<span class="tag" data-i="${TAGS.indexOf(t)}">${esc(t)}</span>`;
+const lengthWarning = (sec) => `Runs ${plural(Math.max(1, Math.round(sec - A.LIMIT_SEC)), 'second')} over the 90-second limit. Cut about ${plural(Math.max(1, Math.ceil(((sec - A.LIMIT_SEC) / 60) * A.STORY_WPM)), 'word')}.`;
+
+/* ---------- Routing ---------- */
+const VIEWS = { stories: renderStories, coach: renderCoach, ceo: renderCoach, progress: renderProgress };
+let view = 'stories';
+function route() {
+  const next = location.hash.slice(1);
+  if (session && next !== session.kind) { location.hash = session.kind; toast('Finish or cancel this recording first.'); return; }
+  if (session) return;
+  view = VIEWS[next] ? next : 'stories';
+  $$('#nav a').forEach((a) => (a.hash === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  VIEWS[view]();
+  window.scrollTo(0, 0);
+}
+const go = (v) => (location.hash === '#' + v ? route() : (location.hash = v));
+
+/* ---------- Mode 1: Story Bank ---------- */
+const filter = { q: '', tag: '' };
+function renderStories() {
+  if (!db.stories.length) {
+    main.innerHTML = `<section class="empty">
+      <h1>Build your interview story bank</h1>
+      <p>Write each story once as Situation, Action and Result. You will see how long it takes to say, then practice it out loud.</p>
+      <div class="row center"><button class="btn primary" data-act="new-story">Add your first story</button>
+      <button class="btn" data-act="load-samples">Load sample data</button></div></section>`;
+    return;
+  }
+  main.innerHTML = `<div class="head"><div><h1>Stories</h1><p class="sub" id="storySummary"></p></div>
+      <button class="btn primary" data-act="new-story">Add story</button></div>
+    <div class="filters"><input type="search" id="q" placeholder="Search stories" aria-label="Search stories" value="${esc(filter.q)}">
+      <div class="chips" role="group" aria-label="Filter by competency">${['', ...TAGS].map((t) => `<button class="chip" data-act="filter-tag" data-tag="${esc(t)}" aria-pressed="${filter.tag === t}">${esc(t || 'All')}</button>`).join('')}</div></div>
+    <div class="cards" id="cards"></div>`;
+  renderCards();
+}
+function renderCards() {
+  const q = filter.q.trim().toLowerCase();
+  const list = db.stories
+    .filter((s) => (!filter.tag || s.tags.includes(filter.tag)) && (!q || `${s.title} ${s.situation} ${s.action} ${s.result}`.toLowerCase().includes(q)))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const over = db.stories.filter((s) => A.estimateSeconds(storyWords(s)) > A.LIMIT_SEC).length;
+  const missing = TAGS.filter((t) => !db.stories.some((s) => s.tags.includes(t)));
+  $('#storySummary').textContent = [plural(db.stories.length, 'story').replace('storys', 'stories'), over ? `${over} over 90 seconds` : '', missing.length ? `no story yet for ${missing.join(', ')}` : 'every competency covered'].filter(Boolean).join(' · ');
+  $('#cards').innerHTML = list.map((s) => {
+    const n = storyWords(s), sec = A.estimateSeconds(n), tries = db.attempts.filter((a) => a.storyId === s.id).length;
+    return `<article class="card story">
+      <div class="tags">${s.tags.map(tagChip).join('') || '<span class="muted">No competency tags</span>'}${s.sample ? '<span class="sample">Sample</span>' : ''}</div>
+      <h2>${esc(s.title)}</h2>
+      <dl>${[['Situation', s.situation], ['Action', s.action], ['Result', s.result]].map(([k, v]) => `<dt>${k}</dt><dd>${v ? esc(v) : '<span class="muted">Not written yet</span>'}</dd>`).join('')}</dl>
+      <div class="len"><div class="len-row"><b>${clock(sec)}</b><span>${plural(n, 'word')} at ${A.STORY_WPM} wpm</span><span class="tries">${tries ? plural(tries, 'attempt') : 'Not practiced yet'}</span></div>${track(sec)}
+      ${sec > A.LIMIT_SEC ? `<p class="warn">${lengthWarning(sec)}</p>` : ''}</div>
+      <div class="row"><button class="btn primary" data-act="practice" data-id="${esc(s.id)}">Practice</button>
+        <button class="btn" data-act="practice-ceo" data-id="${esc(s.id)}">CEO Mode</button>
+        <button class="btn" data-act="edit-story" data-id="${esc(s.id)}">Edit</button>
+        <button class="btn quiet" data-act="delete-story" data-id="${esc(s.id)}" aria-label="Delete ${esc(s.title)}">Delete</button></div>
+    </article>`;
+  }).join('') || '<p class="none">No stories match this search. Try another word or competency.</p>';
+}
+
+let editing = null, editorStart = '';
+const editorState = () => JSON.stringify([...new FormData($('#editor form'))]);
+function openEditor(story) {
+  editing = story || null;
+  const s = story || { title: '', situation: '', action: '', result: '', tags: filter.tag ? [filter.tag] : [] };
+  const area = (k, label, hint) => `<label class="field"><span>${label}<small data-count="${k}"></small></span><textarea name="${k}" rows="4" placeholder="${hint}">${esc(s[k])}</textarea></label>`;
+  const d = $('#editor');
+  d.innerHTML = `<form novalidate><h2 id="edTitle">${story ? 'Edit story' : 'Add story'}</h2>
+    <div class="ed-body">
+      <label class="field"><span>Title</span><input name="title" value="${esc(s.title)}" placeholder="Saved a client account at risk of leaving" autocomplete="off"></label>
+      <p class="err" id="titleErr" hidden>Give the story a title to save it.</p>
+      <fieldset><legend>Competencies</legend><div class="chips">${TAGS.map((t) => `<label class="chip"><input type="checkbox" name="tags" value="${esc(t)}" ${s.tags.includes(t) ? 'checked' : ''}>${esc(t)}</label>`).join('')}</div></fieldset>
+      ${area('situation', 'Situation', 'What was happening, and what was at stake?')}
+      ${area('action', 'Action', 'What did you do? Say I, not we.')}
+      ${area('result', 'Result', 'What changed? Use a number if you have one.')}
+    </div>
+    <div class="ed-foot"><div class="len" id="edLen" aria-live="polite"></div>
+      <div class="row end"><button type="button" class="btn" data-act="close-editor">Cancel</button><button class="btn primary">Save story</button></div></div></form>`;
+  updateEditorLength();
+  editorStart = editorState();
+  d.showModal();
+  if (!story) $('input[name=title]', d).focus();
+}
+function updateEditorLength() {
+  const f = new FormData($('#editor form'));
+  let n = 0;
+  for (const k of ['situation', 'action', 'result']) {
+    const c = A.countWords(f.get(k)); n += c;
+    $(`[data-count=${k}]`).textContent = plural(c, 'word');
+  }
+  const sec = A.estimateSeconds(n);
+  $('#edLen').innerHTML = `<div class="len-row"><b>${clock(sec)}</b><span>${plural(n, 'word')} at ${A.STORY_WPM} wpm</span></div>${track(sec)}${sec > A.LIMIT_SEC ? `<p class="warn">${lengthWarning(sec)}</p>` : ''}`;
+}
+async function closeEditor() {
+  if (editorState() !== editorStart && !(await ask({ title: 'Discard your changes?', body: 'This story has edits you have not saved.', ok: 'Discard' }))) return;
+  $('#editor').close();
+}
+function submitEditor() {
+  const f = new FormData($('#editor form')), title = f.get('title').trim();
+  if (!title) { $('#titleErr').hidden = false; $('#editor input[name=title]').focus(); return; }
+  const data = { title, situation: f.get('situation').trim(), action: f.get('action').trim(), result: f.get('result').trim(), tags: f.getAll('tags'), updatedAt: Date.now(), sample: false };
+  const before = db.stories;
+  db.stories = editing && storyById(editing.id)
+    ? before.map((s) => (s.id === editing.id ? { ...s, ...data } : s))
+    : [...before, { id: editing?.id || newId(), createdAt: Date.now(), ...data }];
+  if (!save()) { db.stories = before; return; }
+  $('#editor').close();
+  renderStories();
+  toast('Story saved');
+}
+
+/* ---------- Mode 2: Speaking Coach ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const setups = {
+  coach: { mode: 'story', storyId: '', q: null, wait: 3 },
+  ceo: { mode: 'question', storyId: '', q: null, wait: 3, ticked: new Set(), focus: [] },
+};
+const cur = () => setups[view] || setups.coach;
+let session = null;          // live countdown or recording
+const audioUrls = new Map(); // attempt id -> playback URL, kept until the page closes
+
+function randomQuestion() {
+  const setup = cur(), pool = (view === 'ceo' ? CEO_PROMPTS : QUESTIONS).filter((q) => q !== setup.q);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function renderCoach() {
+  const setup = cur(), ceo = view === 'ceo';
+  if (!db.stories.length) setup.mode = 'question';
+  if (!storyById(setup.storyId)) setup.storyId = [...db.stories].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id || '';
+  setup.q ||= randomQuestion();
+  const s = storyById(setup.storyId);
+  const isStory = setup.mode === 'story';
+  main.innerHTML = `<div class="head"><div><h1>${ceo ? 'CEO Mode' : 'Coach'}</h1><p class="sub">${ceo ? 'Practice client presentations and executive answers. Use pauses, connect to impact, and name the trade-off.' : 'Answer out loud. Aim for under 90 seconds and make your point first.'}</p></div></div>
+    ${SR ? '' : '<p class="notice in">This browser has no speech recognition. Open this page in Google Chrome to record.</p>'}
+    <section class="stage">
+      <div class="seg" role="group" aria-label="What to practice">
+        <button data-act="mode" data-mode="story" aria-pressed="${isStory}" ${db.stories.length ? '' : 'disabled'}>Saved story</button>
+        <button data-act="mode" data-mode="question" aria-pressed="${!isStory}">${ceo ? 'Executive prompt' : 'Random question'}</button></div>
+      ${isStory ? `<label class="field"><span>Story</span><select id="pickStory">${db.stories.map((x) => `<option value="${esc(x.id)}" ${x.id === setup.storyId ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
+        <div class="prompt"><p class="q">${esc(s.title)}</p><div class="tags center">${s.tags.map(tagChip).join('')}</div></div>${notes(s)}`
+      : `<div class="prompt"><p class="q">${esc(setup.q.text)}</p>${ceo ? '' : `<div class="tags center">${tagChip(setup.q.tag)}</div>`}</div>
+        <div class="row center"><button class="btn" data-act="shuffle">${ceo ? 'Another prompt' : 'Another question'}</button></div>`}
+      ${ceo ? checklist() : ''}
+      <div class="go"><label class="inline">Countdown <select id="pickWait">${[3, 10, 30].map((n) => `<option value="${n}" ${setup.wait === n ? 'selected' : ''}>${n} seconds</option>`).join('')}</select></label>
+        <button class="btn primary big" data-act="start" ${SR ? '' : 'disabled'}><i class="dot"></i>Start recording</button></div>
+    </section>
+    <p class="fine">Chrome sends your audio to Google to turn it into text, so you need to be online. The transcript is saved only in this browser.</p>`;
+}
+const notes = (s) => `<details class="notes"><summary>Show my notes</summary><dl>${[['Situation', s.situation], ['Action', s.action], ['Result', s.result]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v) || '–'}</dd>`).join('')}</dl></details>`;
+
+const MIC_HELP = 'Click the icon at the left of the address bar, allow the microphone, and try again. On a Mac, also check System Settings › Privacy & Security › Microphone › Google Chrome.';
+
+async function startSession() {
+  if (session || !SR) return;
+  const setup = cur(), ceo = view === 'ceo';
+  const s = setup.mode === 'story' ? storyById(setup.storyId) : null;
+  const me = session = {
+    kind: ceo ? 'ceo' : 'coach', levels: [], wordLog: [],
+    story: s, q: s ? null : setup.q, phase: 'mic', committed: [], finals: [], interim: '', chunks: [], fastEnds: 0, problem: '', timers: [],
+  };
+  const btn = $('[data-act=start]'); btn.disabled = true; btn.textContent = 'Waiting for microphone…';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: ceo ? { autoGainControl: false } : true });
+    if (session !== me) { stream.getTracks().forEach((t) => t.stop()); return; }
+    me.stream = stream;
+  } catch (e) {
+    session = null; renderCoach();
+    showStageError(e.name === 'NotFoundError' ? 'No microphone found. Connect one and try again.' : `Chrome could not use the microphone. ${MIC_HELP}`);
+    return;
+  }
+  me.phase = 'count';
+  document.body.classList.add('live');
+  main.innerHTML = `<section class="stage recording">
+    <p class="q small">${esc(s ? s.title : me.q.text)}</p>
+    <div class="dial"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="bg" cx="100" cy="100" r="90"/><circle class="fg" id="ring" cx="100" cy="100" r="90" pathLength="100"/></svg>
+      <div><b id="time" role="timer"></b><span id="state">Get ready</span></div></div>
+    <div class="level" aria-hidden="true">${'<i></i>'.repeat(24)}</div>
+    <div class="row center" id="recBtns"><button class="btn" data-act="cancel">Cancel</button></div>
+    <p class="warn center" id="recMsg" role="alert" hidden></p>
+    <div class="live-text" id="liveText" aria-label="Live transcript"><p class="muted">Your words will appear here.</p></div>
+    ${ceo ? `<details class="notes"><summary>Show the checklist</summary><ul class="plain">${CHECKS.map((c) => `<li>${esc(c.q)}</li>`).join('')}</ul></details>` : ''}
+    ${s ? notes(s) : ''}</section>`;
+  window.scrollTo(0, 0);
+  startLevel(me);
+  let left = setup.wait;
+  const tick = () => {
+    if (session !== me) return;
+    $('#time').textContent = left;
+    $('#ring').style.strokeDasharray = `${(left / setup.wait) * 100} 100`;
+    if (left === 1) listen(me); // warm up recognition so the first word is not lost
+    if (left <= 0) return beginRecording(me);
+    left -= 1;
+    me.timers.push(setTimeout(tick, 1000));
+  };
+  tick();
+}
+function showStageError(msg) {
+  const p = document.createElement('p');
+  p.className = 'notice in'; p.setAttribute('role', 'alert'); p.textContent = msg;
+  $('.stage').before(p);
+}
+
+function beginRecording(me) {
+  me.phase = 'rec'; me.t0 = performance.now();
+  if (window.MediaRecorder) {
+    try {
+      me.recorder = new MediaRecorder(me.stream);
+      me.recorder.ondataavailable = (e) => e.data.size && me.chunks.push(e.data);
+      me.recorder.start();
+    } catch { me.recorder = null; }
+  }
+  $('.recording').classList.add('on');
+  $('#state').textContent = 'Recording';
+  $('#recBtns').innerHTML = '<button class="btn danger big" data-act="stop">Stop and score</button><button class="btn" data-act="cancel">Discard</button>';
+  $('[data-act=stop]').focus();
+  const paint = () => {
+    if (session !== me || me.phase !== 'rec') return;
+    const sec = (performance.now() - me.t0) / 1000;
+    $('#time').textContent = `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+    $('#ring').style.strokeDasharray = `${Math.min(100, (sec / A.LIMIT_SEC) * 100)} 100`;
+    $('.recording').classList.toggle('near', sec > 75 && sec <= A.LIMIT_SEC);
+    $('.recording').classList.toggle('over', sec > A.LIMIT_SEC);
+    if (sec > A.LIMIT_SEC) $('#state').textContent = 'Over 90 seconds';
+  };
+  paint();
+  me.timers.push(setInterval(paint, 200));
+}
+
+/* Chrome ends recognition after silence or about a minute, so restart until the user stops. */
+function listen(me) {
+  const rec = me.rec = new SR();
+  rec.continuous = true; rec.interimResults = true;
+  rec.lang = /^en\b/i.test(navigator.language) ? navigator.language : 'en-US';
+  const started = performance.now();
+  rec.onresult = (e) => {
+    const all = [...e.results];
+    me.finals = all.filter((r) => r.isFinal).map((r) => r[0].transcript.trim()).filter(Boolean);
+    me.interim = all.filter((r) => !r.isFinal).map((r) => r[0].transcript).join('').trim();
+    me.fastEnds = 0; setProblem(me, '');
+    if (me.t0) me.wordLog.push([(performance.now() - me.t0) / 1000, A.countWords([...me.committed, ...me.finals, me.interim].join('\n'))]);
+    paintLive(me);
+  };
+  rec.onerror = (e) => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    setProblem(me, {
+      network: 'Chrome cannot reach its speech service. Check your internet connection. Still trying…',
+      'not-allowed': `Chrome blocked speech recognition. ${MIC_HELP}`,
+      'service-not-allowed': 'This browser does not allow speech recognition. Use Google Chrome.',
+      'audio-capture': 'The microphone stopped sending sound. Check that it is connected.',
+    }[e.error] || `Speech recognition stopped (${e.error}). Still trying…`);
+    if (/not-allowed/.test(e.error)) me.fatal = true;
+  };
+  rec.onend = () => {
+    me.committed.push(...me.finals, ...(me.interim ? [me.interim] : []));
+    me.finals = []; me.interim = '';
+    if (me.phase === 'stopping') return me.ended?.();
+    if (session !== me || me.fatal) return;
+    me.fastEnds = performance.now() - started < 1000 ? me.fastEnds + 1 : 0;
+    me.timers.push(setTimeout(() => session === me && me.phase !== 'stopping' && listen(me), Math.min(3000, me.fastEnds * 500)));
+  };
+  me.listening = true;
+  const end = rec.onend;
+  rec.onend = () => { me.listening = false; end(); };
+  try { rec.start(); } catch { rec.onend(); }
+}
+function setProblem(me, msg) {
+  if (session !== me) return;
+  const el = $('#recMsg'); if (el) { el.textContent = msg; el.hidden = !msg; }
+}
+function paintLive(me) {
+  const box = $('#liveText'); if (!box || session !== me) return;
+  const done = [...me.committed, ...me.finals].join('\n');
+  box.innerHTML = `<p>${highlight(done, A.findMarks(done))} <span class="interim">${esc(me.interim)}</span></p>`;
+  box.scrollTop = box.scrollHeight;
+}
+function startLevel(me) {
+  try {
+    const ctx = me.audio = new AudioContext(), an = ctx.createAnalyser(), src = ctx.createMediaStreamSource(me.stream);
+    ctx.resume();
+    an.fftSize = 128; an.smoothingTimeConstant = 0.75;
+    src.connect(an);
+    if (me.kind === 'ceo') sampleLoudness(me, ctx, src);
+    const data = new Uint8Array(an.frequencyBinCount), bars = $$('.level i');
+    const loop = () => {
+      if (session !== me || !bars[0].isConnected) return;
+      an.getByteFrequencyData(data);
+      bars.forEach((b, i) => { b.style.transform = `scaleY(${Math.max(0.08, data[1 + Math.floor(Math.abs(i - 11.5))] / 255)})`; });
+      requestAnimationFrame(loop);
+    };
+    loop();
+  } catch { /* the meter is decorative; without it CEO Mode reports that it has no pause data */ }
+}
+/* CEO Mode: record loudness 20 times a second so pauses can be found afterwards. */
+function sampleLoudness(me, ctx, src) {
+  const an = ctx.createAnalyser(); an.fftSize = 2048;
+  src.connect(an);
+  const buf = new Float32Array(an.fftSize);
+  me.timers.push(setInterval(() => {
+    if (me.phase !== 'rec' || ctx.state !== 'running') return;
+    an.getFloatTimeDomainData(buf);
+    let sum = 0; for (const v of buf) sum += v * v;
+    me.levels.push([(performance.now() - me.t0) / 1000, Math.sqrt(sum / buf.length)]);
+  }, 50));
+}
+function release(me) {
+  me.timers.forEach((t) => { clearTimeout(t); clearInterval(t); });
+  me.stream?.getTracks().forEach((t) => t.stop());
+  me.audio?.close();
+  document.body.classList.remove('live');
+}
+function cancelSession() {
+  const me = session; if (!me) return;
+  session = null;
+  try { me.rec?.abort(); } catch { /* already stopped */ }
+  release(me); renderCoach();
+}
+async function stopSession() {
+  const me = session; if (!me || me.phase !== 'rec') return;
+  const durationSec = Math.max(1, Math.round((performance.now() - me.t0) / 1000));
+  me.phase = 'stopping';
+  $('#state').textContent = 'Scoring…';
+  $('#recBtns').innerHTML = '';
+  // Give Chrome a moment to return the last words.
+  if (me.listening) await new Promise((res) => { me.ended = res; setTimeout(res, 3000); try { me.rec.stop(); } catch { res(); } });
+  me.ended = null;
+  const text = [...me.committed, ...me.finals, me.interim].filter(Boolean).join('\n');
+  const blob = await new Promise((res) => {
+    if (!me.recorder || me.recorder.state === 'inactive') return res(null);
+    me.recorder.onstop = () => res(new Blob(me.chunks, { type: me.recorder.mimeType }));
+    me.recorder.stop();
+  });
+  const problem = $('#recMsg').textContent;
+  session = null; release(me);
+  if (!A.countWords(text)) {
+    renderCoach();
+    showStageError(`No words were picked up, so this attempt was not saved. ${problem || 'Check that the level bars move when you speak, then try again.'}`);
+    return;
+  }
+  const s = me.story;
+  const a = {
+    id: newId(), storyId: s?.id || '', title: s?.title || '', question: me.q?.text || '', tag: me.q?.tag || '',
+    reference: s ? `${s.title} ${s.action} ${s.result}` : me.q.text,
+    date: Date.now(), durationSec, transcript: text, ignored: [], sample: false,
+    kind: me.kind, pauses: me.kind === 'ceo' ? C.placePauses(C.detectPauses(me.levels), me.wordLog, text) : null,
+  };
+  if (blob) audioUrls.set(a.id, URL.createObjectURL(blob));
+  db.attempts.push(a);
+  save();
+  renderScorecard(a.id);
+}
+
+/* ---------- Scorecard ---------- */
+function highlight(text, marks, clickable = false, from = 0, to = text.length) {
+  let out = '', at = from;
+  for (const m of marks) {
+    if (m.start < from || m.end > to) continue;
+    const w = esc(text.slice(m.start, m.end));
+    out += esc(text.slice(at, m.start));
+    out += clickable
+      ? `<button class="hl ${m.type}${m.filled ? ' filled' : ''}" data-act="toggle-mark" data-at="${m.start}" aria-pressed="${!m.ignored}" title="${m.ignored ? 'Not counted. Click to count it.' : 'Counted. Click if this is not a filler here.'}">${w}</button>`
+      : `<mark class="hl ${m.type}">${w}</mark>`;
+    at = m.end;
+  }
+  return out + esc(text.slice(at, to));
+}
+const breakdown = (rows) => rows.filter((r) => r.count).map((r) => `<span class="nb">${esc(r.label)} <b>${r.count}</b></span>`).join('<span class="sep"> · </span>') || 'None';
+const VERDICT = { yes: ['Yes', 'good'], partly: ['Partly', 'mid'], no: ['Not yet', 'bad'] };
+let current = null;
+
+function renderScorecard(id, editText = false) {
+  const a = db.attempts.find((x) => x.id === id);
+  if (!a) return go('progress');
+  current = id;
+  if (a.kind === 'ceo') return renderCeoScorecard(a, editText);
+  const m = metrics(a), o = m.opening, [vText, vCls] = VERDICT[o.verdict];
+  const series = seriesFor(a.storyId || '?').filter((x) => x.date < a.date && x.kind !== 'ceo');
+  const prev = series.length ? metrics(series[series.length - 1]) : null;
+  const delta = (now, was, unit) => {
+    if (!prev) return '';
+    const d = Math.round((now - was) * 10) / 10;
+    return `<small>${d === 0 ? 'Same as last time' : `${Math.abs(d)}${unit} ${d < 0 ? 'fewer' : 'more'} than last time`}</small>`;
+  };
+  const pace = m.wpm < A.PACE.slow ? ['Slow', 'mid'] : m.wpm > A.PACE.fast ? ['Fast', 'mid'] : ['Good pace', 'good'];
+  const time = m.durationSec > A.LIMIT_SEC ? [`${m.durationSec - A.LIMIT_SEC}s over the limit`, 'bad'] : ['Within 90 seconds', 'good'];
+  const url = audioUrls.get(id);
+  main.innerHTML = `<div class="head"><div><p class="crumb">Scorecard · ${esc(fullDate(a.date))}${a.sample ? ' · Sample' : ''}</p><h1>${esc(a.title || a.question)}</h1></div>
+      <div class="row"><button class="btn primary" data-act="copy">Copy for Claude</button><button class="btn" data-act="again">Practice again</button></div></div>
+    <section class="kpis">
+      <div class="kpi"><span>Total time</span><b>${clock(m.durationSec)}</b>${track(m.durationSec)}<em class="${time[1]}">${time[0]}</em></div>
+      <div class="kpi"><span>Words per minute</span><b>${m.wpm}</b><em class="${pace[1]}">${pace[0]}</em><small>Aim for ${A.PACE.slow}–${A.PACE.fast}. You said ${plural(m.wordCount, 'word')}.</small></div>
+      <div class="kpi"><span>Filler words per minute</span><b>${m.fillersPerMin.toFixed(1)}</b><p>${breakdown(m.fillers)}</p>${prev ? delta(m.fillersPerMin, prev.fillersPerMin, '') : ''}</div>
+      <div class="kpi"><span>Hedge words</span><b>${m.hedgeCount}</b><p>${breakdown(m.hedges)}</p>${prev ? delta(m.hedgeCount, prev.hedgeCount, '') : ''}</div>
+    </section>
+    <section class="card opening"><div><h2>Does your first sentence state the main point?</h2><span class="verdict ${vCls}">${vText}</span></div>
+      <blockquote>${esc(o.sentence)}</blockquote>
+      <ul>${o.good.map((x) => `<li class="plus">${esc(x)}</li>`).join('')}${o.bad.map((x) => `<li class="minus">${esc(x)}</li>`).join('')}</ul>
+      <p class="fine">This is a rule-based estimate. Use Copy for Claude for a real read of your opening.</p></section>
+    <section class="card"><div class="head tight"><h2>Transcript</h2>
+        <div class="legend"><span><mark class="hl filler">um</mark> filler</span><span><mark class="hl hedge">maybe</mark> hedge</span>
+        ${editText ? '' : '<button class="btn" data-act="edit-text">Edit transcript</button>'}</div></div>
+      ${url ? `<audio controls src="${url}"></audio>` : ''}
+      ${editText ? `<label class="field"><span>Fix wrong words or type in any “um” and “uh” that Chrome left out</span><textarea id="fixText" rows="9">${esc(a.transcript)}</textarea></label>
+        <div class="row"><button class="btn primary" data-act="save-text">Save and rescore</button><button class="btn" data-act="cancel-text">Cancel</button></div>`
+      : `<p class="transcript">${highlight(a.transcript, m.marks, true)}</p>
+        <p class="fine">Click a highlighted word to leave it out of the count. Chrome often leaves out “um” and “uh”.${url ? ' Play the recording to check, then add them with Edit transcript. The recording is not saved and is gone when you close or reload this page.' : ''}</p>`}
+    </section>
+    <div class="row"><button class="btn" data-act="see-progress">See progress</button><button class="btn quiet" data-act="delete-attempt" data-id="${esc(id)}">Delete attempt</button></div>
+    <div id="copyBox"></div>`;
+  if (editText) $('#fixText').focus();
+}
+
+function claudePrompt(a) {
+  if (a.kind === 'ceo') return ceoPrompt(a);
+  const m = metrics(a), s = storyById(a.storyId);
+  const line = (rows) => rows.filter((r) => r.count).map((r) => `${r.label} ×${r.count}`).join(', ') || 'none';
+  return `You are an experienced interview coach. Give me direct, specific feedback on this spoken answer to a behavioral interview question.
+
+${a.question ? `QUESTION\n${a.question}` : `STORY I WAS PRACTICING\n${a.title}`}
+${s ? `\nMY WRITTEN NOTES\nSituation: ${s.situation || '-'}\nAction: ${s.action || '-'}\nResult: ${s.result || '-'}\nCompetencies: ${s.tags.join(', ') || '-'}\n` : ''}
+DELIVERY NUMBERS
+- Time: ${clock(m.durationSec)} (target: under 1:30)
+- Pace: ${m.wpm} words per minute
+- Filler words: ${m.fillersPerMin.toFixed(1)} per minute (${line(m.fillers)})
+- Hedge words: ${m.hedgeCount} (${line(m.hedges)})
+
+TRANSCRIPT
+(Made by browser speech recognition: punctuation may be missing, some words may be wrong, and "um" or "uh" may be left out. Line breaks are usually pauses.)
+"""
+${a.transcript}
+"""
+
+PLEASE GIVE ME
+1. Main point first: does my first sentence state the main point? Quote it, then write a stronger version.
+2. Structure: are Situation, Action and Result clear and balanced? What is missing?
+3. My role: is it clear what I did, as opposed to the team? Is the result specific?
+4. Delivery: which filler or hedge phrases weaken the answer most, and what should I say instead?
+5. A rewrite under 90 seconds (about 200 words) in my own voice. Use only facts from my transcript and notes, and mark any gap with [brackets].
+6. The one thing to work on in my next attempt, and two follow-up questions an interviewer might ask.`;
+}
+async function copyPrompt() {
+  const text = claudePrompt(db.attempts.find((x) => x.id === current));
+  try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into Claude.'); }
+  catch {
+    $('#copyBox').innerHTML = '<label class="field"><span>Chrome blocked copying. Press ⌘C to copy this text.</span><textarea rows="10" readonly></textarea></label>';
+    const t = $('#copyBox textarea'); t.value = text; t.focus(); t.select();
+  }
+}
+
+/* ---------- Progress ---------- */
+let progressKey = '';
+const RANDOM = '?'; // key for all random-question attempts
+const CEO_ALL = '!'; // key for every CEO Mode attempt, whatever was practiced
+const seriesFor = (key) => db.attempts.filter((a) => (key === CEO_ALL ? a.kind === 'ceo' : key === RANDOM ? !a.storyId && a.kind !== 'ceo' : a.storyId === key)).sort((x, y) => x.date - y.date);
+function progressOptions() {
+  const out = new Map();
+  for (const a of [...db.attempts].reverse()) {
+    if (a.kind === 'ceo') out.set(CEO_ALL, 'CEO Mode (all attempts)');
+    if (a.kind === 'ceo' && !a.storyId) continue;
+    const key = a.storyId || RANDOM;
+    if (out.has(key)) continue;
+    const s = storyById(a.storyId);
+    out.set(key, !a.storyId ? 'Random questions' : s ? s.title : `${a.title} (deleted story)`);
+  }
+  return out;
+}
+function renderProgress() {
+  const opts = progressOptions();
+  if (!opts.size) {
+    main.innerHTML = `<section class="empty"><h1>No attempts yet</h1><p>Record an answer in the Coach. Each attempt shows up here so you can see your filler words and timing change.</p>
+      <div class="row center"><button class="btn primary" data-act="go-coach">Go to the Coach</button></div></section>`;
+    return;
+  }
+  if (!opts.has(progressKey)) progressKey = opts.keys().next().value;
+  const list = seriesFor(progressKey), rows = list.map((a) => ({ a, m: metrics(a) }));
+  const first = rows[0].m, last = rows[rows.length - 1].m, diff = Math.round((last.fillersPerMin - first.fillersPerMin) * 10) / 10;
+  const summary = rows.length < 2 ? 'One attempt so far. Record another to see a trend.'
+    : diff === 0 ? `Filler words are unchanged since your first attempt, at ${last.fillersPerMin.toFixed(1)} per minute.`
+    : `Filler words are ${diff < 0 ? 'down' : 'up'} from ${first.fillersPerMin.toFixed(1)} to ${last.fillersPerMin.toFixed(1)} per minute over ${rows.length} attempts.`;
+  const mixed = progressKey === RANDOM || progressKey === CEO_ALL;
+  main.innerHTML = `<div class="head"><div><h1>Progress</h1><p class="sub">${summary}</p></div>
+      ${progressKey !== RANDOM && progressKey !== CEO_ALL && !storyById(progressKey) ? '' : '<button class="btn primary" data-act="practice-this">Practice this</button>'}</div>
+    <label class="field pick"><span>Show</span><select id="pickProgress">${[...opts].map(([k, t]) => `<option value="${esc(k)}" ${k === progressKey ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <div class="charts"><figure class="card"><figcaption>Filler words per minute<small>Lower is better</small></figcaption><div class="chart" id="c1"></div></figure>
+      <figure class="card"><figcaption>Duration<small>Minutes and seconds</small></figcaption><div class="chart" id="c2"></div></figure></div>
+    ${ceoProgress(rows)}
+    <section class="card"><h2>Attempts</h2><div class="scroll"><table><thead><tr><th>Date</th>${mixed ? '<th>Practiced</th>' : ''}<th class="n">Time</th><th class="n">WPM</th><th class="n">Fillers/min</th><th class="n">Hedges</th><th>Point first</th><th><span class="sr">Open</span></th></tr></thead>
+      <tbody>${[...rows].reverse().map(({ a, m }) => `<tr><td>${esc(fullDate(a.date))}${a.kind === 'ceo' ? ' <span class="sample">CEO</span>' : ''}${a.sample ? ' <span class="sample">Sample</span>' : ''}</td>${mixed ? `<td class="wrap">${esc(a.question || a.title)}</td>` : ''}<td class="n">${clock(m.durationSec)}${m.durationSec > A.LIMIT_SEC ? ' <span class="overtag">over</span>' : ''}</td><td class="n">${m.wpm}</td><td class="n">${m.fillersPerMin.toFixed(1)}</td><td class="n">${m.hedgeCount}</td><td>${VERDICT[m.opening.verdict][0]}</td><td class="n"><button class="btn sm" data-act="open-attempt" data-id="${esc(a.id)}" aria-label="Open attempt from ${esc(fullDate(a.date))}">Open</button></td></tr>`).join('')}</tbody></table></div></section>`;
+  drawCharts(rows);
+}
+function drawCharts(rows) {
+  lineChart($('#c1'), rows.map(({ a, m }) => ({ date: a.date, y: m.fillersPerMin })), { name: 'fillers per minute', fmt: (v) => String(Math.round(v * 10) / 10), end: (v) => v.toFixed(1), steps: [1, 2, 5, 10, 20, 50] });
+  lineChart($('#c2'), rows.map(({ a, m }) => ({ date: a.date, y: m.durationSec })), { name: 'duration', fmt: clock, end: clock, steps: [15, 30, 60, 120, 300, 600], ref: { y: A.LIMIT_SEC, label: '1:30 limit' } });
+  drawCeoCharts(rows);
+}
+function lineChart(box, pts, { name, fmt, end, steps, ref, unit = ref ? '' : ' per minute', cap }) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = Math.max(280, box.clientWidth), H = 230, L = 42, R = 46, T = 18, B = 30;
+  const top = cap || Math.max(...pts.map((p) => p.y), ref ? ref.y * 1.15 : 0, steps[0] * 2);
+  const step = steps.find((s) => top / s <= 5) || Math.ceil(top / 5);
+  const max = Math.ceil(top / step) * step;
+  const x = (i) => (pts.length === 1 ? (L + W - R) / 2 : L + 8 + (i * (W - L - R - 16)) / (pts.length - 1));
+  const y = (v) => T + (1 - v / max) * (H - T - B);
+  const el = (tag, attrs, parent, text) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    parent.append(n); return n;
+  };
+  box.textContent = '';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', `Line chart of ${name} by attempt. The table below has every value.`);
+  box.append(svg);
+  for (let v = 0; v <= max + 1e-9; v += step) {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg, fmt(v));
+  }
+  if (ref) {
+    el('line', { x1: L, x2: W - R, y1: y(ref.y), y2: y(ref.y), class: 'ref' }, svg);
+    el('text', { x: L + 4, y: y(ref.y) - 6, class: 'reflabel' }, svg, ref.label);
+  }
+  // Date labels: only as many as fit, always including the last.
+  const every = Math.ceil(pts.length / Math.max(1, Math.floor((W - L - R) / 62)));
+  pts.forEach((p, i) => (pts.length - 1 - i) % every === 0 && el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg, shortDate(p.date)));
+  const cross = el('line', { y1: T, y2: H - B, class: 'cross', visibility: 'hidden' }, svg);
+  if (pts.length > 1) el('path', { d: pts.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.y)}`).join(''), class: 'line' }, svg);
+  const dots = pts.map((p, i) => el('circle', { cx: x(i), cy: y(p.y), r: 4.5, class: 'pt', tabindex: 0, role: 'img', 'aria-label': `Attempt ${i + 1}, ${fullDate(p.date)}: ${end(p.y)} ${name}` }, svg));
+  const n = pts.length - 1;
+  el('text', { x: x(n) + 10, y: y(pts[n].y) + 4, class: 'endlabel' }, svg, end(pts[n].y));
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
+  const strong = document.createElement('b'), sub = document.createElement('span');
+  tip.append(strong, sub); box.append(tip);
+  const show = (i) => {
+    dots.forEach((d, j) => d.setAttribute('r', j === i ? 6 : 4.5));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    strong.textContent = `${end(pts[i].y)}${unit}`;
+    sub.textContent = `Attempt ${i + 1} · ${shortDate(pts[i].date)}${ref ? ` · ${ref.label}` : ''}`;
+    tip.hidden = false;
+    const w = tip.offsetWidth, above = y(pts[i].y) - tip.offsetHeight - 12;
+    tip.style.left = `${Math.min(W - w, Math.max(0, x(i) - w / 2))}px`;
+    tip.style.top = `${above < 0 ? y(pts[i].y) + 14 : above}px`;
+  };
+  const hide = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); dots.forEach((d) => d.setAttribute('r', 4.5)); };
+  svg.addEventListener('pointermove', (e) => {
+    const px = e.clientX - svg.getBoundingClientRect().left;
+    show(pts.reduce((best, _, i) => (Math.abs(x(i) - px) < Math.abs(x(best) - px) ? i : best), 0));
+  });
+  svg.addEventListener('pointerleave', hide);
+  dots.forEach((d, i) => { d.addEventListener('focus', () => show(i)); d.addEventListener('blur', hide); });
+}
+
+/* ---------- Mode 3: CEO Mode ---------- */
+const CHECKS = [
+  { id: 'situation', q: 'What is the situation?', ask: 'What was the situation before you stepped in, in one sentence?' },
+  { id: 'now', q: 'What does the business have now?', ask: 'What does the business have now that it did not have before?' },
+  { id: 'impact', q: 'What is the impact in money, time or customers?', ask: 'What did this change in money, time or customers? Give one number.' },
+  { id: 'tradeoff', q: 'What are we saying no to?', ask: 'What did you decide not to do, and why was that the right call?' },
+  { id: 'goal', q: 'How does it connect to the bigger goal?', ask: 'Which bigger company goal does this support?' },
+];
+const LEVEL = {
+  steer: { name: 'Steer', what: 'Set direction, prioritize, decide' },
+  unify: { name: 'Unify', what: 'Align people, work through others' },
+  implement: { name: 'Implement', what: 'Build, do, complete' },
+};
+const ESTIMATE = '<span class="est">Rule-based estimate</span>';
+
+function checklist() {
+  const { ticked, focus } = setups.ceo;
+  return `<fieldset class="checks"><legend>Before you speak, can you answer these?</legend>
+    ${focus.length ? '<p class="fine">Marked items were missing from your last try.</p>' : ''}
+    ${CHECKS.map((c) => `<label class="${focus.includes(c.id) ? 'focus' : ''}"><input type="checkbox" name="check" value="${c.id}" ${ticked.has(c.id) ? 'checked' : ''}><span>${esc(c.q)}</span>${focus.includes(c.id) ? '<em>Missing last time</em>' : ''}</label>`).join('')}</fieldset>`;
+}
+const quoted = (list) => list.map((x) => `<q>${esc(x)}</q>`).join(' ');
+
+function mixBar(mix, compact = false) {
+  if (!mix.total) return '<p class="muted">No level words found.</p>';
+  return `<div class="mix ${compact ? 'compact' : ''}" role="img" aria-label="${mix.levels.map((l) => `${LEVEL[l.id].name} ${l.pct}%`).join(', ')}">${mix.levels.filter((l) => l.count).map((l) => `<i class="${l.id}" style="flex-grow:${l.count}">${l.pct >= 9 && !compact ? l.pct + '%' : ''}</i>`).join('')}</div>`;
+}
+function levelAdvice(mix) {
+  if (!mix.main) return 'No level words found. Say what you decided, who you aligned, and what got done.';
+  const said = `you said “${mix.levels.find((l) => l.id === mix.main).phrases[0]}”.`;
+  const top = Math.max(...mix.levels.map((l) => l.count)), lead = mix.levels.filter((l) => l.count === top).length > 1 ? 'An even mix. Work up from' : 'Mostly';
+  if (mix.main === 'implement') return `${lead} Implement: ${said} To move up to Unify, say who you brought with you: “I got the team to…”, “I aligned sales and finance on…”.`;
+  if (mix.main === 'unify') return `${lead} Unify: ${said} To move up to Steer, add the direction behind it: “I decided our priority was…”, “We chose to focus on… instead of…”.`;
+  return `Mostly Steer, the top level: ${said} Keep it credible with one line on who you aligned and one on what was delivered.`;
+}
+function structuredRows(st) {
+  return st.rows.map((r) => `<div class="srow"><div><b>${r.name}</b><span>${r.points}<small> / 25</small></span></div>
+    <div class="meter" aria-hidden="true"><i style="width:${r.points * 4}%"></i></div>
+    <dl>${r.groups.map(([k, list]) => `<dt>${k || 'You said'}</dt><dd>${list.length ? quoted(list) : '<span class="muted">Not found</span>'}</dd>`).join('')}</dl>
+    ${r.points < 25 ? `<p class="fine">${esc(r.tip)}</p>` : ''}</div>`).join('');
+}
+const PAUSE_TEXT = { good: 'deliberate pause', long: 'long pause', dead: 'dead air' };
+
+function renderCeoScorecard(a, editText) {
+  const m = metrics(a), c = C.analyze(a), st = c.structured, url = audioUrls.get(a.id);
+  const before = db.attempts.filter((x) => x.kind === 'ceo' && x.date < a.date && (a.storyId ? x.storyId === a.storyId : !x.storyId && x.question === a.question)).pop();
+  const diff = before ? st.score - C.analyze(before).structured.score : null;
+  const filledAt = new Set(c.filled.map((f) => f.start));
+  const marks = m.marks.map((k) => ({ ...k, filled: filledAt.has(k.start) }));
+  const missing = CHECKS.filter((k) => st.missing.includes(k.id));
+  const none = '<b class="na">–</b><small>No pause data. The microphone level could not be read.</small>';
+  main.innerHTML = `<div class="head"><div><p class="crumb">CEO Mode scorecard · ${esc(fullDate(a.date))}${a.sample ? ' · Sample' : ''}</p><h1>${esc(a.title || a.question)}</h1></div>
+      <div class="row"><button class="btn primary" data-act="copy">Copy for Claude</button><button class="btn" data-act="again">Try again</button></div></div>
+    <p class="estline">${ESTIMATE} Every score on this page comes from word lists and microphone levels, not from an understanding of your answer.</p>
+    <section class="kpis">
+      <div class="kpi"><span>Structured thinking</span><b>${st.score}<small> / 100</small></b>${diff === null ? '' : `<em class="${diff < 0 ? 'mid' : 'good'}">${diff === 0 ? 'Same as your last try' : `${Math.abs(diff)} points ${diff > 0 ? 'up' : 'down'} on your last try`}</em>`}</div>
+      <div class="kpi"><span>Deliberate pauses</span>${c.hasPauses ? `<b>${c.good}</b>${c.good ? '<em class="good">Silence is a superpower</em>' : '<em class="mid">Try a one-second pause after a key point</em>'}${c.dead ? `<em class="bad">${plural(c.dead, 'stretch').replace('stretchs', 'stretches')} of dead air over 3 seconds</em>` : ''}` : none}</div>
+      <div class="kpi"><span>Chunks of 8–20 words</span>${c.hasPauses ? `<b>${c.chunkScore}%</b><small>${c.ideal} of ${plural(c.chunks, 'chunk')} between pauses</small>` : none}</div>
+      <div class="kpi"><span>Fillers in place of a pause</span><b>${c.filled.length}</b>${c.filled.length ? '<em class="mid">Stay silent there instead</em>' : '<em class="good">None found</em>'}</div>
+    </section>
+    <p class="facts"><span>Time <b>${clock(m.durationSec)}</b>${m.durationSec > A.LIMIT_SEC ? ' <em class="bad">over 90 seconds</em>' : ''}</span><span>Pace <b>${m.wpm}</b> wpm</span><span>Fillers <b>${m.fillersPerMin.toFixed(1)}</b> per minute</span><span>Hedges <b>${m.hedgeCount}</b></span></p>
+    <section class="card follow"><h2>${missing.length ? 'Follow-up questions' : 'You covered the whole checklist'}</h2>
+      ${missing.length ? `<p class="sub">These parts were not found in your answer.</p><ol>${missing.map((k) => `<li>${esc(k.ask)}</li>`).join('')}</ol>` : '<p class="sub">Situation, what they have now, impact, trade-off and the bigger goal were all there.</p>'}
+      <button class="btn primary" data-act="again">Try again</button></section>
+    <section class="card"><div class="head tight"><h2>Structured thinking</h2>${ESTIMATE}</div><div class="sgrid">${structuredRows(st)}</div></section>
+    <section class="card"><div class="head tight"><h2>Steer, Unify, Implement</h2>${ESTIMATE}</div>
+      ${mixBar(c.mix)}
+      <div class="levels">${c.mix.levels.map((l) => `<div><p><i class="key ${l.id}"></i><b>${LEVEL[l.id].name}</b> ${l.pct}%</p><p class="fine">${LEVEL[l.id].what}</p><p>${l.phrases.length ? quoted(l.phrases) : '<span class="muted">Not found</span>'}</p></div>`).join('')}</div>
+      <p class="advice">${esc(levelAdvice(c.mix))}</p></section>
+    <section class="card"><div class="head tight"><h2>Transcript</h2><div class="legend"><span><mark class="hl filler">um</mark> filler</span><span><mark class="hl filler filled">um</mark> in place of a pause</span><span><mark class="hl hedge">maybe</mark> hedge</span>
+        ${editText ? '' : '<button class="btn" data-act="edit-text">Edit transcript</button>'}</div></div>
+      ${url ? `<audio controls src="${url}"></audio>` : ''}
+      ${editText ? `<label class="field"><span>Fix words, or add any “um” and “uh” that Chrome left out${c.hasPauses ? '. Move a marker like [1.2s] to where you really paused' : ''}</span><textarea id="fixText" rows="10">${esc(c.hasPauses ? C.toMarked(a.transcript, a.pauses) : a.transcript)}</textarea></label>
+        <div class="row"><button class="btn primary" data-act="save-text">Save and rescore</button><button class="btn" data-act="cancel-text">Cancel</button></div>`
+      : `<div class="chunks">${c.items.map((i) => (i.type === 'pause'
+        ? `<p class="pause ${i.kind}"><span>${i.sec.toFixed(1)}s ${PAUSE_TEXT[i.kind]}</span></p>`
+        : `<div class="chunk"><span class="size ${c.hasPauses ? i.size : ''}">${plural(i.words, 'word')}${c.hasPauses ? `<small>${{ ideal: 'Good length', short: 'Short', long: 'Long' }[i.size]}</small>` : ''}</span><p>${highlight(a.transcript, marks, true, i.start, i.end)}</p></div>`)).join('')}</div>
+        <p class="fine">Pause lengths are measured from your microphone. Where they fall in the text is approximate; use Edit transcript to move one. Click a highlighted word to leave it out of the count. Chrome often leaves out “um” and “uh”.${url ? ' The recording is gone when you close or reload this page.' : ''}</p>`}
+    </section>
+    <div class="row"><button class="btn" data-act="see-progress">See progress</button><button class="btn quiet" data-act="delete-attempt" data-id="${esc(a.id)}">Delete attempt</button></div>
+    <div id="copyBox"></div>`;
+  if (editText) $('#fixText').focus();
+}
+
+function ceoPrompt(a) {
+  const m = metrics(a), c = C.analyze(a), s = storyById(a.storyId);
+  const missing = CHECKS.filter((k) => c.structured.missing.includes(k.id)).map((k) => k.q);
+  return `You are an executive communication coach. Give me direct, specific feedback on this spoken answer. My audience is a client or a senior executive.
+
+${a.question ? `PROMPT\n${a.question}` : `STORY I WAS PRESENTING\n${a.title}`}
+${s ? `\nMY WRITTEN NOTES\nSituation: ${s.situation || '-'}\nAction: ${s.action || '-'}\nResult: ${s.result || '-'}\n` : ''}
+RULE-BASED ESTIMATES (from word lists and microphone levels, so correct them if you disagree)
+- Time: ${clock(m.durationSec)}, pace ${m.wpm} words per minute
+- Fillers: ${m.fillersPerMin.toFixed(1)} per minute, ${c.filled.length} in place of a pause. Hedge words: ${m.hedgeCount}
+- Pauses: ${c.hasPauses ? `${c.good} deliberate (0.5-2 s), ${c.long} long (2-3 s), ${c.dead} dead air (over 3 s)` : 'not measured'}
+${c.hasPauses ? `- Chunks of 8-20 words: ${c.ideal} of ${c.chunks}\n` : ''}- Structured thinking: ${c.structured.score}/100 (${c.structured.rows.map((r) => `${r.name} ${r.points}/25`).join(', ')})
+- Level of language: ${c.mix.total ? c.mix.levels.map((l) => `${LEVEL[l.id].name} ${l.pct}%`).join(', ') : 'no level words found'}
+- Not found: ${missing.join(' ') || 'nothing, all five checklist items were there'}
+
+TRANSCRIPT
+(Made by browser speech recognition: punctuation may be missing, words may be wrong, and "um" or "uh" may be left out. [1.2s] marks a pause; positions are approximate.)
+"""
+${c.hasPauses ? C.toMarked(a.transcript, a.pauses) : a.transcript}
+"""
+
+PLEASE GIVE ME
+1. Structure: do I open with the situation, then what the business has now, then the benefits? What is missing or out of order?
+2. Impact and linking: is every action tied to money, time or customers, and to the bigger goal?
+3. Trade-off: is it clear what we are saying no to and why?
+4. Altitude: do I sound like someone who steers, unifies or implements? Rewrite two sentences one level higher without overstating my role.
+5. Delivery: where should I pause, and which chunks should I shorten?
+6. A rewrite under 90 seconds with [pause] markers. Use only facts from my transcript and notes, and mark any gap with [brackets].
+7. The two toughest questions this audience would ask next.`;
+}
+
+function ceoProgress(rows) {
+  const list = rows.filter((r) => r.a.kind === 'ceo');
+  if (!list.length) return !storyById(progressKey) ? '' : `<section class="card ceo-none"><p>Practice this in CEO Mode to track structured thinking and pauses.</p><button class="btn" data-act="practice-ceo" data-id="${esc(progressKey)}">Open in CEO Mode</button></section>`;
+  return `<section class="ceo-block"><div class="head tight"><h2>CEO Mode scorecard</h2>${ESTIMATE}</div>
+    <div class="charts"><figure class="card"><figcaption>Structured thinking<small>Out of 100, higher is better</small></figcaption><div class="chart" id="c3"></div></figure>
+      <figure class="card"><figcaption>Chunks of 8–20 words<small>Share of all chunks, higher is better</small></figcaption><div class="chart" id="c4"></div></figure></div>
+    <div class="card"><div class="legend levelkey">${Object.entries(LEVEL).map(([id, l]) => `<span><i class="key ${id}"></i>${l.name}</span>`).join('')}</div>
+      <div class="scroll"><table><thead><tr><th>Date</th><th class="n">Structured</th><th class="n">Chunks 8–20</th><th class="n">Deliberate pauses</th><th class="n">Dead air</th><th class="n">Filled pauses</th><th class="mixcol">Steer / Unify / Implement</th></tr></thead><tbody>
+      ${[...list].reverse().map(({ a }) => { const c = C.analyze(a), v = (x) => (c.hasPauses ? x : '–'); return `<tr><td>${esc(shortDate(a.date))}</td><td class="n">${c.structured.score}</td><td class="n">${v(c.chunkScore + '%')}</td><td class="n">${v(c.good)}</td><td class="n">${v(c.dead)}</td><td class="n">${c.filled.length}</td><td class="mixcol">${mixBar(c.mix, true)}<small>${c.mix.total ? c.mix.levels.map((l) => l.pct + '%').join(' / ') : ''}</small></td></tr>`; }).join('')}</tbody></table></div></div></section>`;
+}
+function drawCeoCharts(rows) {
+  if (!$('#c3')) return;
+  const list = rows.filter((r) => r.a.kind === 'ceo').map(({ a }) => ({ date: a.date, c: C.analyze(a) }));
+  const whole = (v) => String(Math.round(v)), pct = (v) => `${Math.round(v)}%`;
+  lineChart($('#c3'), list.map((r) => ({ date: r.date, y: r.c.structured.score })), { name: 'structured thinking score', fmt: whole, end: whole, steps: [25], cap: 100, unit: ' out of 100' });
+  const withPauses = list.filter((r) => r.c.chunkScore !== null).map((r) => ({ date: r.date, y: r.c.chunkScore }));
+  if (withPauses.length) lineChart($('#c4'), withPauses, { name: 'of chunks at 8 to 20 words', fmt: pct, end: pct, steps: [25], cap: 100, unit: ' of chunks' });
+  else $('#c4').innerHTML = '<p class="muted">No pause data in these attempts.</p>';
+}
+
+/* ---------- Data menu ---------- */
+function exportData() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `story-bank-backup-${new Date().toISOString().slice(0, 10)}.json` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function merge(incoming) {
+  const before = db;
+  const join = (old, add) => { const ids = new Set(add.map((x) => x.id)); return [...old.filter((x) => !ids.has(x.id)), ...add]; };
+  db = clean({ stories: join(db.stories, incoming.stories), attempts: join(db.attempts, incoming.attempts) });
+  if (save()) return true;
+  db = before; return false;
+}
+async function importData(file) {
+  let data;
+  try {
+    const raw = JSON.parse(await file.text());
+    if (!Array.isArray(raw?.stories) || !Array.isArray(raw?.attempts)) throw 0;
+    data = clean(raw);
+  } catch { return toast('That file is not a Story Bank backup.', 5000); }
+  if (!(await ask({ title: 'Restore this backup?', body: `It has ${data.stories.length} stories and ${data.attempts.length} attempts. They are added to what you have now. Items that are in both take the backup’s version.`, ok: 'Restore' }))) return;
+  if (merge(data)) { route(); toast('Backup restored'); }
+}
+
+/* ---------- Events ---------- */
+const actions = {
+  'new-story': () => openEditor(),
+  'edit-story': (b) => openEditor(storyById(b.dataset.id)),
+  'close-editor': closeEditor,
+  'filter-tag': (b) => { filter.tag = b.dataset.tag; $$('.filters .chip').forEach((c) => c.setAttribute('aria-pressed', c === b)); renderCards(); },
+  async 'delete-story'(b) {
+    const s = storyById(b.dataset.id), n = db.attempts.filter((a) => a.storyId === s.id).length;
+    if (!(await ask({ title: `Delete “${s.title}”?`, body: `You cannot undo this.${n ? ` Its ${plural(n, 'attempt')} will stay in Progress.` : ''}`, ok: 'Delete story' }))) return;
+    db.stories = db.stories.filter((x) => x.id !== s.id);
+    if (save()) toast('Story deleted');
+    renderStories();
+  },
+  practice: (b) => { Object.assign(setups.coach, { mode: 'story', storyId: b.dataset.id }); go('coach'); },
+  'practice-ceo': (b) => { Object.assign(setups.ceo, { mode: 'story', storyId: b.dataset.id, focus: [], ticked: new Set() }); go('ceo'); },
+  mode: (b) => { const setup = cur(); if (setup.focus) setup.focus = []; setup.mode = b.dataset.mode; renderCoach(); },
+  shuffle: () => { const setup = cur(); if (setup.focus) setup.focus = []; setup.q = randomQuestion(); renderCoach(); },
+  start: startSession, stop: stopSession, cancel: cancelSession,
+  copy: copyPrompt,
+  again() {
+    const a = db.attempts.find((x) => x.id === current), ceo = a.kind === 'ceo', setup = ceo ? setups.ceo : setups.coach;
+    if (ceo) { setup.focus = C.analyze(a).structured.missing; setup.ticked = new Set(); }
+    if (storyById(a.storyId)) { setup.mode = 'story'; setup.storyId = a.storyId; }
+    else { setup.mode = 'question'; if (a.question) setup.q = [...QUESTIONS, ...CEO_PROMPTS].find((q) => q.text === a.question) || { tag: a.tag, text: a.question }; }
+    go(ceo ? 'ceo' : 'coach');
+  },
+  'toggle-mark'(b) {
+    const a = db.attempts.find((x) => x.id === current), at = +b.dataset.at;
+    a.ignored = a.ignored.includes(at) ? a.ignored.filter((x) => x !== at) : [...a.ignored, at];
+    save();
+    const y = scrollY; renderScorecard(current); scrollTo(0, y); $(`[data-at="${at}"]`)?.focus({ preventScroll: true });
+  },
+  'edit-text': () => renderScorecard(current, true),
+  'cancel-text': () => renderScorecard(current),
+  'save-text'() {
+    const a = db.attempts.find((x) => x.id === current), typed = $('#fixText').value.trim();
+    const marked = a.kind === 'ceo' && a.pauses ? C.fromMarked(typed) : null, text = marked ? marked.transcript : typed;
+    if (!A.countWords(text)) return toast('The transcript is empty. Delete the attempt instead if you do not want it.');
+    if (text !== a.transcript) { a.transcript = text; a.ignored = []; }
+    if (marked) a.pauses = marked.pauses;
+    save();
+    renderScorecard(current);
+  },
+  async 'delete-attempt'(b) {
+    if (!(await ask({ title: 'Delete this attempt?', body: 'It will be removed from your progress charts. You cannot undo this.', ok: 'Delete attempt' }))) return;
+    db.attempts = db.attempts.filter((a) => a.id !== b.dataset.id);
+    save(); go('progress');
+  },
+  'see-progress'() { const a = db.attempts.find((x) => x.id === current); progressKey = a.storyId || (a.kind === 'ceo' ? CEO_ALL : RANDOM); go('progress'); },
+  'open-attempt': (b) => { renderScorecard(b.dataset.id); scrollTo(0, 0); },
+  'practice-this'() { if (progressKey === CEO_ALL) return go('ceo'); const setup = setups.coach; if (progressKey === RANDOM) setup.mode = 'question'; else { setup.mode = 'story'; setup.storyId = progressKey; } go('coach'); },
+  'go-coach': () => go('coach'),
+  export: exportData,
+  import: () => $('#importFile').click(),
+  'load-samples'() { if (merge(sampleData())) { filter.q = filter.tag = ''; route(); toast('Sample data loaded. Remove it any time from the Data menu.', 5000); } },
+  'clear-samples'() {
+    db.stories = db.stories.filter((s) => !s.sample); db.attempts = db.attempts.filter((a) => !a.sample);
+    if (save()) toast('Sample data removed'); route();
+  },
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!e.target.closest('#menu') || b) $('#menu').open = false;
+  if (b && !b.disabled) actions[b.dataset.act](b);
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'q') { filter.q = e.target.value; renderCards(); }
+  if (e.target.closest('#editor')) { updateEditorLength(); if (e.target.name === 'title') $('#titleErr').hidden = true; }
+});
+document.addEventListener('change', (e) => {
+  const { id, value } = e.target;
+  if (id === 'pickStory') { const setup = cur(); if (setup.focus) setup.focus = []; setup.storyId = value; renderCoach(); }
+  if (e.target.name === 'check') setups.ceo.ticked[e.target.checked ? 'add' : 'delete'](value);
+  if (id === 'pickWait') cur().wait = +value;
+  if (id === 'pickProgress') { progressKey = value; renderProgress(); }
+  if (id === 'importFile' && e.target.files[0]) { importData(e.target.files[0]); e.target.value = ''; }
+});
+$('#editor').addEventListener('submit', (e) => { e.preventDefault(); submitEditor(); });
+$('#editor').addEventListener('cancel', (e) => { e.preventDefault(); closeEditor(); });
+window.addEventListener('hashchange', route);
+window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); if (!session && !$('dialog[open]') && !$('#fixText')) route(); } });
+window.addEventListener('beforeunload', (e) => { if (session || ($('#editor').open && editorState() !== editorStart)) e.preventDefault(); });
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => $('#c1') && drawCharts(seriesFor(progressKey).map((a) => ({ a, m: metrics(a) }))), 120);
+});
+
+$('#fileNotice').hidden = location.protocol !== 'file:';
+load();
+route();

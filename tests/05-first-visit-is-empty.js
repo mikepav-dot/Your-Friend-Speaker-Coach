@@ -1,0 +1,7 @@
+const L=require('./lib'),a=require('assert');L.run(async()=>{const{b,p,errs,nav}=await L.open({viewport:{width:1280,height:860},deviceScaleFactor:2});const U=L.SUB;
+await p.goto(U);a(await p.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('16px Lora')&&[...document.fonts].some(f=>f.status==='loaded')}));a.equal(await p.evaluate(()=>Object.keys(localStorage).filter(k=>!/name|start/.test(k)).length),0);a.deepEqual(await p.evaluate(()=>[db.stories.length,db.attempts.length,db.questions.length,db.resume]),[0,0,0,null]);a(await p.isVisible('.paths'));
+const D=L.DOCS;await p.screenshot({path:D+'home.png'});
+await nav('Resume');await p.setInputFiles('#resumeFile',L.S+'/resume.pdf');await p.waitForSelector('.rgroup');
+await nav('Coach');await p.click('.qlist button >> nth=2');await p.selectOption('#pickWait','3');await p.evaluate(()=>window.__fast=1);await p.click('text=Start recording');await p.waitForSelector('text=Stop and score');await p.waitForTimeout(1800);await p.click('text=Stop and score');await p.waitForSelector('.summary');
+await p.evaluate(()=>localStorage.clear());await p.goto(U+'#home');await p.reload();await p.click('#menu summary');await p.click('text=Load sample attempts');await p.waitForSelector('tbody');await p.waitForTimeout(5300);await p.click('tbody button >> nth=2');await p.waitForSelector('.summary');await p.screenshot({path:D+'scorecard.png'});
+a.deepEqual(errs,[]);await b.close()});

@@ -15,7 +15,7 @@ const Start = (() => {
   const keep = (v) => { try { localStorage.setItem(KEY, v); } catch { /* shown again next time */ } };
   const LAST = 3;
   const screens = [
-    () => `<img src="logo.svg?v=35" alt="" width="220" height="220"><h2 tabindex="-1">Say it out loud here first.</h2><p class="st-lead">This is a free place to practice for your interview before the real one.</p>
+    () => `<img src="logo.svg?v=36" alt="" width="220" height="220"><h2 tabindex="-1">Say it out loud here first.</h2><p class="st-lead">This is a free place to practice for your interview before the real one.</p>
       <button class="btn pop st-go" data-act="start-next">Continue</button>`,
     () => `${Guides.face('stories')}<h2 tabindex="-1">What’s your name?</h2>
       <form id="startName" novalidate><label for="nameIn">Your first name</label><input id="nameIn" maxlength="60" autocomplete="given-name" autocapitalize="words" spellcheck="false" value="${esc(Name.get())}" aria-describedby="nameMsg nameWhy">

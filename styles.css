@@ -595,8 +595,8 @@ td:last-child, th:last-child { padding-right: 2px; } td .btn { padding: 8px 10px
 @media (max-width: 400px) { :is(.ready, .recording) .dock .big { padding: 16px 12px; min-width: 0; } }
 
 /* ================= Energy: standing characters, rays, and little logos in the background ================= */
-body, #start { background-image: url(pattern.svg?v=35); background-size: 400px; } #start { background-image: url(pattern-light.svg?v=35); }
-.guide, .asks, .guide-bar, .foot, .result, .trend, .firm-head, .do-band, .home-foot .maker-home, .home-foot .share, main > .maker-top:first-child { background-image: url(pattern-light.svg?v=35); background-size: 400px; } .home-foot .share-top { background: none; }
+body, #start { background-image: url(pattern.svg?v=36); background-size: 400px; } #start { background-image: url(pattern-light.svg?v=36); }
+.guide, .asks, .guide-bar, .foot, .result, .trend, .firm-head, .do-band, .home-foot .maker-home, .home-foot .share, main > .maker-top:first-child { background-image: url(pattern-light.svg?v=36); background-size: 400px; } .home-foot .share-top { background: none; }
 .guide, .asks { position: relative; isolation: isolate; overflow: hidden; }
 .burst { position: absolute; z-index: -1; width: 2600px; height: 2600px; right: calc(var(--pad) + min(40vh, 19vw) - 1300px); top: calc(46% - 1300px); border-radius: 50%; background: repeating-conic-gradient(rgb(255 255 255 / .08) 0 9deg, #fff0 9deg 18deg); animation: rays 90s linear infinite; } @keyframes rays { to { transform: rotate(360deg); } }
 .stand { display: block; overflow: visible; height: auto; width: 100%; } .guide .host, .guide .host svg, .ask-face svg { overflow: visible; margin-bottom: 0; }
@@ -625,7 +625,7 @@ body, #start { background-image: url(pattern.svg?v=35); background-size: 400px; 
   .play > .stand { display: block; width: min(80%, 300px); margin: 8px auto 0; } .play { gap: 16px; }
 }
 
-.hero { background-image: url(pattern-light.svg?v=35); background-size: 400px; } .hero .burst { z-index: -2; right: calc(26% - 1300px); top: calc(44% - 1300px); background: repeating-conic-gradient(rgb(255 255 255 / .13) 0 9deg, #fff0 9deg 18deg); }
+.hero { background-image: url(pattern-light.svg?v=36); background-size: 400px; } .hero .burst { z-index: -2; right: calc(26% - 1300px); top: calc(44% - 1300px); background: repeating-conic-gradient(rgb(255 255 255 / .13) 0 9deg, #fff0 9deg 18deg); }
 .dawn .coach { transform-box: view-box; transform-origin: 290px 420px; animation: groove 1s cubic-bezier(.45, .05, .55, .95) infinite alternate; } .still .dawn .coach { animation: none; } @media (prefers-reduced-motion: reduce) { .dawn .coach { animation: none; } }
 .play .fly path[fill="#fffdf9"]:first-child { fill: var(--pop); }
 @media (max-width: 760px) {
@@ -638,3 +638,4 @@ body, #start { background-image: url(pattern.svg?v=35); background-size: 400px; 
 .path .stand { width: 100%; }
 @media (max-width: 760px) { .do-band { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 16px; } .do-band .stand { width: min(86%, 340px); margin: 0 auto; } }
 main:has(.guide.whole, .do-band) { padding-bottom: 0; }
+#copyBox:empty { display: none; }

@@ -22,6 +22,7 @@ Plain HTML, CSS and JavaScript with no build step. The README lists what each fi
 - The font is Lora.
 - No big blank gaps that make people think the page has ended.
 - Not too much at once: one step at a time, with Continue or Next.
+- The main thing to do always fits on the first screen. Only Home scrolls like a long page; elsewhere, scrolling is for lists and reading. Extra choices go behind one clear button, and the footer shows only on Home and the creator page.
 
 **How it should read**
 - Clear and simple, so anyone knows what to do.
@@ -34,10 +35,10 @@ Plain HTML, CSS and JavaScript with no build step. The README lists what each fi
 ## Working on it
 
 - The owner is not a developer. Explain results in plain words, and don't hand over steps that can be done for them.
-- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=39` becomes `?v=40`), or visitors keep the old files:
+- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=40` becomes `?v=41`), or visitors keep the old files:
 
   ```bash
-  sed -i 's/v=39/v=40/g' *.html *.js *.css
+  sed -i 's/v=40/v=41/g' *.html *.js *.css
   ```
 
 - Look at screenshots of the pages you changed, on a computer and on a phone, before publishing.

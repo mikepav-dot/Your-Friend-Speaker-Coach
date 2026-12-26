@@ -13,7 +13,7 @@ Practice interview answers out loud and get a clear scorecard on your timing, pa
 A first visit takes four short screens: what this is, your first name (optional), what you need help with, and one small first step. Anyone can skip it. Companies and Get Interviews also go one step at a time. Each section has a friendly host who explains what to do there.
 
 - **Stories:** write real experiences once as Situation, Action and Result, and note which questions each can answer. Shows speaking time and warns you past 90 seconds.
-- **Coach:** pick from 85 interview questions in seven categories, take a guided breath, record, and see a live transcript. Fix a wrong word once and the app can fix it every time after that. It also tells you when the microphone cannot hear you well.
+- **Coach:** answer the question you are asked, or pick from 85 interview questions in seven categories, take a guided breath, record, and see a live transcript. Fix a wrong word once and the app can fix it every time after that. It also tells you when the microphone cannot hear you well.
 - **Scorecard:** a grade out of 100 across seven to nine skills, such as main point first, numbers, certainty and a strong finish. Each skill shows quotes from your own answer, why it matters, how to do it, and an example. Then time, pace, filler words and hedge words.
 - **Interview guide:** what to do the week before, the day before, in the room, on video and afterward.
 - **CEO Mode:** for people with some real work experience. 60 prompts in six topics, for presentations and executive answers. Measures pauses, and checks for linking, business impact, trade-offs and structure.

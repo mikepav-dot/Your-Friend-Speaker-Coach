@@ -57,6 +57,12 @@ exports.open = async ({ askName, ...options } = {}) => {
   return {
     b, c, p, errs,
     nav: async (t) => { if (!(await p.isVisible('#nav'))) await p.click('#tabs button'); await p.click(`#nav >> text="${t}"`); await p.waitForTimeout(60); },
+    // Coach and CEO Mode: open the topics, then one topic ("Show me all" is every question), then press question n.
+    topics: async () => { await p.click('.ask-own'); await p.waitForSelector('.topics'); },
+    topic: async (t) => { await p.click(`.topics .pick-tile:has-text("${t}")`); await p.waitForSelector('.ask-list'); },
+    pick: async (n = 0, t = 'Show me all') => { await p.click('.ask-own'); await p.click(`.topics .pick-tile:has-text("${t}")`); await p.click(`.ask-list button >> nth=${n}`); await p.waitForSelector('text=Start recording'); },
+    wait: async (v) => { if (!(await p.isVisible('#pickWait'))) await p.click('.more-ready summary:has-text("Breathing time")'); await p.selectOption('#pickWait', v); },
+    part: (t) => p.click(`.score-tabs >> text="${t}"`),
     shot: (n, full = true) => p.screenshot({ path: `${S}/${n}.png`, fullPage: !!full }),
   };
 };

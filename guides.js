@@ -17,7 +17,7 @@ const Guides = (() => {
       lead: 'This mode is for people with <b>some real experience</b>, who have been in situations like these. Practice being short, clear and about results.',
       steps: ['Pick a prompt. It sets the scene, and there is no right answer to find.', 'Answer about <b>a real project of your own</b>. Work is best, and a big school or volunteer project can count, too. Pretend I am asking about that one.', 'Say what changed, what you chose not to do, and why it matters. Pause instead of saying “um”.'],
       tip: 'If a prompt does not match anything you have done, skip it and pick another. In a real interview, only tell true stories.' },
-    cards: { page: 'Flashcards', head: 'One small idea at a time.', name: 'June', job: 'I keep the flashcards.',
+    cards: { flow: true, steps_too: true, page: 'Flashcards', head: 'One small idea at a time.', name: 'June', job: 'I keep the flashcards.',
       lead: 'Learn one small idea at a time about speaking, listening and leading.',
       steps: ['Read the card. Some are short stories and some are tips.', 'Say what you think the lesson is <b>out loud</b>, then flip the card to check.', 'Choose “Got it” or “Still learning”. The ones you are still learning wait for you in their own pile.'],
       tip: 'Try one card a day, and use its idea in a real conversation.' },
@@ -150,7 +150,7 @@ const Guides = (() => {
     const g = GUIDES[id], act = acts[id] || '';
     return hidden.includes(id)
       ? `<section class="guide-bar" aria-label="${g.page}"><h1>${g.page}${g.extra ? `<span class="bar-n">${g.extra}</span>` : ''}</h1><button class="guide-min" data-act="guide" data-id="${id}" aria-expanded="false">${draw(id)}<span>Ask ${g.name} how this works</span></button></section>${act ? `<section class="do-band">${Figures.burst}<div>${act}</div>${Figures.scene(id)}</section>` : ''}`
-      : `<section class="guide ${g.flow || act ? 'whole' : ''}" aria-label="How this page works">${Figures.burst}<div class="say"><h1 class="sr">${g.page}</h1><h2>${g.head}</h2><p class="hi"><b>Hi${Name.get() ? ` ${esc(Name.get())}` : ''}, I’m ${g.name}. ${g.job}</b> ${g.lead}</p>${g.flow ? `<button class="btn pop st-go" data-act="guide" data-id="${id}" aria-expanded="true">Continue</button></div>` : `${act}${how(id)}
+      : `<section class="guide ${g.flow || act ? 'whole' : ''}" aria-label="How this page works">${Figures.burst}<div class="say"><h1 class="sr">${g.page}</h1><h2>${g.head}</h2><p class="hi"><b>Hi${Name.get() ? ` ${esc(Name.get())}` : ''}, I’m ${g.name}. ${g.job}</b> ${g.lead}</p>${g.flow ? `<button class="btn pop st-go" data-act="guide" data-id="${id}" aria-expanded="true">Continue</button>${g.steps_too ? how(id) : ''}</div>` : `${act}${how(id)}
         <button class="btn sm" data-act="guide" data-id="${id}" aria-expanded="true">Got it, hide this</button></div>`}<div class="host">${Figures.scene(id)}</div></section>`;
   }
   return { about: (id) => GUIDES[id], how, parts, face: draw, html: (id, act = '') => { acts[id] = act; return `<div id="guide">${inner(id)}</div>`; }, inner, toggle, hide, intro: (id) => !!GUIDES[id].flow && !hidden.includes(id), tip: (id) => GUIDES[id].tip, bar: (id) => `<section class="guide-bar"><h1>${GUIDES[id].page}</h1></section>`, note: (id, text) => `<div class="guide-note">${draw(id)}<p>${text}</p></div>` };

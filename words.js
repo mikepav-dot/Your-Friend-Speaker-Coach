@@ -96,6 +96,8 @@ const Words = (() => {
 
   /* ----- On the page ----- */
   const contextOf = (a) => { const s = a.storyId && storyById(a.storyId); return listFor(a.question, s ? `${s.title}\n${s.situation}\n${s.action}\n${s.result}` : ''); };
+  /* Shown with the score, because the words themselves are in another part of the scorecard. */
+  const hint = (a) => (suggest(a.transcript, contextOf(a)).length ? '<div class="word-hint"><p>Some of your words may have been written down wrong, and that can change your score.</p><button class="btn" data-act="score-part" data-part="said">Check my words</button></div>' : '');
   function fixer(a, note = '') {
     const ideas = suggest(a.transcript, contextOf(a));
     return `<section class="fixer"><h3>Did it get a word wrong?</h3>${note ? `<p class="fixer-mic">${esc(note)}</p>` : ''}
@@ -138,7 +140,7 @@ const Words = (() => {
     const t = strip(sel.toString()); if (t && t.split(' ').length <= 8) box.value = t;
   });
   load();
-  return { load, heard, names, listFor, pick, suggest, change, mic, fixer, setup, actions: {
+  return { load, heard, names, listFor, pick, suggest, change, mic, fixer, hint, setup, actions: {
     'word-idea': (b) => apply(b.dataset.from, b.dataset.to, true),
     'word-drop': (b) => { mine.splice(+b.dataset.i, 1); keep(); repaint(); },
     'word-unfix': (b) => { fixes.splice(+b.dataset.i, 1); keep(); repaint(); },

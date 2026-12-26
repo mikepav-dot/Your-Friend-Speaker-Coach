@@ -49,7 +49,7 @@ const CARDS = [
 const Deck = (() => {
   const KEY = 'speaker-coach-cards', SKILLS = ['', ...new Set(CARDS.map((c) => c.skill))];
   const state = { skill: '', show: '', order: CARDS.map((c) => c.id), at: 0, flipped: false };
-  let marks = {};
+  let marks = {}, choosing = false; // choosing: the topics are open instead of a card
   const load = () => { marks = {}; try { const m = JSON.parse(localStorage.getItem(KEY)); if (m && typeof m === 'object' && !Array.isArray(m)) marks = m; } catch { /* start fresh */ } };
   load();
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(marks)); return true; } catch { toast('Your browser would not save this. The marks last until you close the page.'); return false; } };
@@ -66,18 +66,21 @@ const Deck = (() => {
     const cards = list(), again = CARDS.filter((c) => marks[c.id] === 'again').length, got = CARDS.filter((c) => marks[c.id] === 'got').length;
     state.at = Math.min(state.at, Math.max(0, cards.length - 1));
     const c = cards[state.at], m = c && marks[c.id];
-    return `<div class="chips center" role="group" aria-label="Topic">${SKILLS.map((s) => chip('card-skill', s, esc(s || 'All topics'), state.skill === s)).join('')}</div>
-      <div class="chips center" role="group" aria-label="Kind of card">${[['', 'All cards'], ['story', 'Stories'], ['tip', 'Tips'], ['again', `Still learning (${again})`]].map(([v, t]) => chip('card-show', v, t, state.show === v)).join('')}</div>
-      ${c ? `<div class="deck-top"><p aria-live="polite">Card ${state.at + 1} of ${cards.length}${m ? ` · <b class="${m}">${m === 'got' ? 'Got it' : 'Still learning'}</b>` : ''}</p><button class="btn sm" data-act="card-shuffle">Shuffle</button></div>
-      <div class="flip is-${c.type} ${state.flipped ? 'on' : ''}" id="flip" data-act="card-flip"><div class="side front" ${state.flipped ? 'inert' : ''}>${front(c)}</div><div class="side back" ${state.flipped ? '' : 'inert'}>${back(c)}</div></div>
-      <div class="deck-go"><button class="btn" data-act="card-move" data-val="-1" aria-label="Previous card">Back</button><button class="btn primary big" data-act="card-flip" id="flipBtn">${state.flipped ? 'Flip back' : 'Flip the card'}</button><button class="btn" data-act="card-move" data-val="1" aria-label="Next card">Next</button></div>
-      <div class="deck-mark"><button class="btn again" data-act="card-mark" data-val="again">Still learning</button><button class="btn got" data-act="card-mark" data-val="got">Got it</button></div>`
+    if (choosing) return `<div class="deck-pick"><h2 class="step-h" tabindex="-1">Which cards do you want?</h2>
+      <h3>Topic</h3><div class="chips" role="group" aria-label="Topic">${SKILLS.map((s) => chip('card-skill', s, esc(s || 'All topics'), state.skill === s)).join('')}</div>
+      <h3>Kind of card</h3><div class="chips" role="group" aria-label="Kind of card">${[['', 'All cards'], ['story', 'Stories'], ['tip', 'Tips'], ['again', `Still learning (${again})`]].map(([v, t]) => chip('card-show', v, t, state.show === v)).join('')}</div>
+      <div class="row"><button class="btn primary big" data-act="card-done">${cards.length ? `Show me ${plural(cards.length, 'card')}` : 'Show me'}</button>${got || again ? '<button class="btn quiet" data-act="card-reset">Clear my marks</button>' : ''}</div>
+      <p class="fine deck-note">Ideas are paraphrased from talks by the speakers named on each card. The stories are fiction, written to illustrate them. This app is not affiliated with or endorsed by any speaker named.</p></div>`;
+    const names = [state.skill || 'All topics', { story: 'Stories', tip: 'Tips', again: 'Still learning' }[state.show]].filter(Boolean).join(', ');
+    return `<div class="deck-top"><p aria-live="polite">${c ? `Card ${state.at + 1} of ${cards.length}${m ? ` · <b class="${m}">${m === 'got' ? 'Got it' : 'Still learning'}</b>` : ''}` : ''}</p><div class="row"><button class="btn sm" data-act="card-choose">Choose a topic: <b>${esc(names)}</b></button>${c ? '<button class="btn sm" data-act="card-shuffle">Shuffle</button>' : ''}</div></div>
+      ${c ? `<div class="flip is-${c.type} ${state.flipped ? 'on' : ''}" id="flip" data-act="card-flip"><div class="side front" ${state.flipped ? 'inert' : ''}>${front(c)}</div><div class="side back" ${state.flipped ? '' : 'inert'}>${back(c)}</div></div>
+      <div class="deck-btns"><div class="deck-go"><button class="btn" data-act="card-move" data-val="-1" aria-label="Previous card">Back</button><button class="btn primary big" data-act="card-flip" id="flipBtn">${state.flipped ? 'Flip back' : 'Flip the card'}</button><button class="btn" data-act="card-move" data-val="1" aria-label="Next card">Next</button></div>
+      <div class="deck-mark"><button class="btn again" data-act="card-mark" data-val="again">Still learning</button><button class="btn got" data-act="card-mark" data-val="got">Got it</button></div></div>`
       : `<div class="deck-none"><h2>${state.show === 'again' ? 'Nothing to review here' : 'No cards here'}</h2><p>${state.show === 'again' ? 'Cards you mark “Still learning” wait for you here.' : 'Try another topic.'}</p><button class="btn primary" data-act="card-all">See all cards</button></div>`}
-      <div class="deck-sum"><p>${got} of ${CARDS.length} cards learned</p><div class="deck-bar"><i style="width:${(got / CARDS.length) * 100}%"></i></div>${got || again ? '<button class="btn quiet sm" data-act="card-reset">Clear my marks</button>' : ''}</div>`;
+      <div class="deck-sum"><p>${got} of ${CARDS.length} cards learned</p><div class="deck-bar"><i style="width:${(got / CARDS.length) * 100}%"></i></div></div>`;
   }
-  const page = () => `${Guides.html('cards')}<section class="deck" id="deck">${stage()}</section>
-    <p class="fine deck-note">Ideas are paraphrased from talks by the speakers named on each card. The stories are fiction, written to illustrate them. This app is not affiliated with or endorsed by any speaker named.</p>`;
-  const draw = (focus) => { $('#deck').innerHTML = stage(); if (focus) $(focus)?.focus({ preventScroll: true }); };
+  const page = () => `${Guides.html('cards')}${Guides.intro('cards') ? '' : `<section class="deck" id="deck">${stage()}</section>`}`;
+  const draw = (focus) => { if (!$('#deck')) return; $('#deck').innerHTML = stage(); if (focus) $(focus)?.focus({ preventScroll: true }); };
   const same = (act, val) => `#deck [data-act=${act}][data-val="${CSS.escape(val)}"]`;
   // Flip in place, so the turn is animated.
   function flip() {
@@ -89,13 +92,15 @@ const Deck = (() => {
   function move(step) { const n = list().length; if (!n) return; state.at = (state.at + step + n) % n; state.flipped = false; }
   function reset() { state.at = 0; state.flipped = false; }
   return {
-    page, flip, load,
+    page, flip, load, close: () => { choosing = false; },
     refresh: () => draw(),
     actions: {
       'card-flip': () => { if (!getSelection().toString()) flip(); },
       'card-move': (b) => { move(+b.dataset.val); draw(same('card-move', b.dataset.val)); },
       'card-skill': (b) => { state.skill = b.dataset.val; reset(); draw(same('card-skill', b.dataset.val)); },
       'card-show': (b) => { state.show = b.dataset.val; reset(); draw(same('card-show', b.dataset.val)); },
+      'card-choose': () => { choosing = true; draw('#deck .step-h'); window.scrollTo(0, 0); },
+      'card-done': () => { choosing = false; draw($('#flipBtn') ? '#flipBtn' : '#deck .btn'); if ($('#flipBtn')) $('#flipBtn').focus({ preventScroll: true }); window.scrollTo(0, 0); },
       'card-all': () => { state.show = ''; state.skill = ''; reset(); draw('#flipBtn'); },
       'card-shuffle': () => { const o = state.order; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } reset(); draw('#deck [data-act=card-shuffle]'); toast('Cards shuffled.'); },
       'card-mark': (b) => {
@@ -103,8 +108,8 @@ const Deck = (() => {
         if (fits(c)) move(1); else state.flipped = false; // a learned card leaves the "still learning" pile
         draw($(same('card-mark', b.dataset.val)) ? same('card-mark', b.dataset.val) : '#flipBtn');
       },
-      'card-reset': async () => { if (!(await ask({ title: "Clear your flashcard marks?", body: "All cards go back to unmarked. Your stories and attempts are not touched.", ok: "Clear marks" }))) return; marks = {}; keep(); reset(); draw('#flipBtn'); },
+      'card-reset': async () => { if (!(await ask({ title: "Clear your flashcard marks?", body: "All cards go back to unmarked. Your stories and attempts are not touched.", ok: "Clear marks" }))) return; marks = {}; keep(); reset(); draw('#deck .step-h'); },
     },
-    key(e) { if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else return; e.preventDefault(); draw('#flipBtn'); },
+    key(e) { if (choosing || !$('#deck')) return; if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else return; e.preventDefault(); draw('#flipBtn'); },
   };
 })();

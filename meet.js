@@ -102,6 +102,14 @@ const EXAMPLES = [
 ];
 
 const WEEK = [['Monday', 'Pick three companies and find two people at each.'], ['Tuesday', 'Send three messages or emails.'], ['Wednesday', 'Comment on three posts, and share one thing you learned.'], ['Thursday', 'Go to one event, or call one person you know.'], ['Friday', 'Follow up, say thank you, and write down who you met.']];
+/* What to do before, during and after the interview */
+const PREP = [
+  ['The week before', ['<b>Read the job description again.</b> Underline the skills it repeats, and use those same words when they are true for you.', '<b>Research four things:</b> yourself, the job, the company and the industry. Start with the company’s About page and recent news.', '<b>Prepare three or four stories.</b> Match each one to a skill in the job description, and include one about a mistake and what you learned.', '<b>Look up your interviewer.</b> A shared school, city or interest gives you something real to talk about.']],
+  ['The day before', ['<b>Do a mock interview</b> with someone who will be honest. Ask what you do with your hands, eyes and voice.', '<b>Practice your opening out loud.</b> First impressions form quickly, so know your first two sentences well.', '<b>Choose your clothes.</b> Go one step dressier than people wear there. Clean, comfortable and a good fit matter most.', '<b>Prepare four or five questions to ask.</b> Specific ones show you did your research.']],
+  ['In the room', ['<b>Arrive 10 to 15 minutes early.</b>', '<b>Treat it as a good conversation,</b> not a test. They are hoping you are the right person, and you are deciding about them too.', '<b>Listen, then build on what they said.</b> If they look lost, ask: “Am I giving you what you need?”', '<b>If you stumble, keep going.</b> Answer the next question as if it were the first.', '<b>No direct experience?</b> Say so simply, then show how fast you learned something similar.']],
+  ['On video or phone', ['<b>Look at the camera, not the screen.</b> That is how you make eye contact.', '<b>Put light on your face</b> and keep the background tidy.', '<b>Test your internet, microphone and battery</b> an hour before.', '<b>On the phone,</b> keep short notes nearby and put extra energy in your voice.']],
+  ['At the end and after', ['<b>Close with one sentence</b> on why you want the job and why you fit it.', '<b>Ask what the next steps are.</b>', '<b>Send a thank-you within 24 hours.</b> Mention one thing you talked about.']],
+];
 const CHAT_ASK = ['How did you get your first job in this field?', 'What does a normal day look like for you?', 'What do you wish you had known when you started?', 'What makes a new person stand out on your team?', 'What would you do now if you were me?', 'Who else do you think I should talk to?'];
 
 const Meet = (() => {
@@ -115,7 +123,7 @@ const Meet = (() => {
   const count = () => { const n = done.length; return `<b>${n} of ${all.length} done.</b> ${!n ? 'Pick one small thing and do it today.' : n < 5 ? 'You started. That is the hardest part.' : n < 15 ? 'Good work. Each one is a door you opened yourself.' : n < all.length ? 'Look at you go. People are getting to know your name.' : 'You did all of them. Now keep in touch with everyone you met.'}`; };
   const card = (g) => `<section class="card"><h3>${g.name}</h3><p>${g.intro}</p><div class="todo">${g.tips.map(([id, t, x]) => `<label><input type="checkbox" name="meet" value="${id}" ${done.includes(id) ? 'checked' : ''}><span><b>${t}</b> ${x}</span></label>`).join('')}</div></section>`;
   /* One part at a time. The address says which one: #meet/ways/email is the Email ideas, and #meet/write/ask is one question in the message builder. */
-  const PARTS = [['start', 'Start today'], ['ways', 'Meet people'], ['build', 'Write a message'], ['hello', 'Make a plan']];
+  const PARTS = [['start', 'Start today'], ['ways', 'Meet people'], ['build', 'Write a message'], ['hello', 'Make a plan'], ['day', 'Interview day']];
   const INSIDE = ['write', 'messages', 'finished']; // these open from “Write a message”
   const at = () => { const [, p, g] = location.hash.split('/'), part = PARTS.some(([k]) => k === p) ? p : INSIDE.includes(p) ? 'build' : 'start'; return { part, inside: INSIDE.includes(p) ? p : '', id: g, group: part === 'ways' ? MEET.find((x) => x.key === g) || MEET[0] : null }; };
   /* Every screen in order. The ideas are split into one screen for each kind. */
@@ -166,6 +174,7 @@ const Meet = (() => {
   document.addEventListener('submit', (e) => { if (e.target.id !== 'maker') return; e.preventDefault(); location.hash = `#meet/write/${e.target.dataset.step === 'them' ? 'you' : 'done'}`; });
   const h = (title, text) => `<h2 class="meet-h step-h" tabindex="-1">${title}</h2><p class="sub">${text}</p>`;
   const SHOW = {
+    day: () => `${h('Get ready for the real interview', 'Open the part you need.')}<section class="prep">${PREP.map(([t, list], i) => `<details name="prep" ${i ? '' : 'open'}><summary>${t}</summary><ul>${list.map((x) => `<li>${x}</li>`).join('')}</ul></details>`).join('')}</section>`,
     start: () => `<div class="play"><section class="meet-start"><h2 class="step-h" tabindex="-1">No interviews yet? Do these three things today.</h2><ol>
       <li><b>Message one person</b><span>Answer four quick questions and we write it with you.</span></li>
       <li><b>Tell one person you know</b><span>Say exactly what job you are looking for.</span></li>

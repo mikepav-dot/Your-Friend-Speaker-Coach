@@ -9,7 +9,7 @@ const Figures = (() => {
 
   /* Things that move around them. Each is centered on 0 0 and about 70 wide. */
   const star = (c, s = 1) => `<path transform="scale(${s})" fill="${c}" d="M0-30l9 20 21 2-16 15 5 22-19-12-19 12 5-22-16-15 21-2Z"/>`;
-  const bubble = (t, w, c) => { const r = w / 2; return `<path fill="${c}" d="M${-r + 10}-32H${r - 10}a10 10 0 0 1 10 10V12a10 10 0 0 1-10 10H${-r + 36}l-16 16V22H${-r + 10}a10 10 0 0 1-10-10V-22a10 10 0 0 1 10-10Z"/><text y="4" text-anchor="middle" font-family="Lora, Georgia, serif" font-weight="700" font-size="27" fill="${INK}">${t}</text>`; };
+  const bubble = (t, w, c) => { const r = w / 2; return `<path fill="${c}" d="M${-r + 10}-32H${r - 10}a10 10 0 0 1 10 10V12a10 10 0 0 1-10 10H${-r + 36}l-16 16V22H${-r + 10}a10 10 0 0 1-10-10V-22a10 10 0 0 1 10-10Z"/><text y="4" text-anchor="middle" font-family="Baloo, sans-serif" font-weight="700" font-size="27" fill="${INK}">${t}</text>`; };
   const typing = (c) => `<path fill="${c}" d="M-38-28h76a10 10 0 0 1 10 10v30a10 10 0 0 1-10 10h-46l-16 16v-16h-14a10 10 0 0 1-10-10v-30a10 10 0 0 1 10-10Z"/><g class="dots" fill="${INK}"><circle cx="-20" cy="-3" r="6"/><circle cy="-3" r="6"/><circle cx="20" cy="-3" r="6"/></g>`;
   const book = (c) => `<g class="flap">${fill('M-38-22c14-6 28-5 38 4 10-9 24-10 38-4v46c-14-6-28-5-38 4-10-9-24-10-38-4Z', c)}</g>` + line('M0-18v46M-27-8c7-2 13-1 17 2M-27 6c7-2 13-1 17 2M27-8c-7-2-13-1-17 2M27 6c-7-2-13-1-17 2', INK, 3.5);
   const sheet = (c) => `<path fill="${c}" d="M-24-34h34l16 16v52h-50Z"/><path fill="#15323e33" d="M10-34v16h16Z"/>` + line('M-14-10h24M-14 4h28M-14 18h18', INK, 4);
@@ -18,7 +18,7 @@ const Figures = (() => {
   const bulb = `<g class="glow">${line('M-40-8h-12M40-8h12M-28-36l-9-9M28-36l9-9M0-48v-12', '#ffd166', 6)}</g><path fill="#ffd166" d="M-13 20c0-10-13-15-13-32a26 26 0 0 1 52 0c0 17-13 22-13 32Z"/><rect x="-12" y="23" width="24" height="7" rx="3" fill="${CREAM}"/><rect x="-9" y="33" width="18" height="6" rx="3" fill="${CREAM}"/>`;
   const watch = `<rect x="-6" y="-42" width="12" height="12" rx="3" fill="${INK}"/><circle r="32" fill="${INK}"/><circle r="25" fill="${CREAM}"/><g class="tick">${line('M0 0v-18', '#e4572e', 6)}</g><circle r="4" fill="${INK}"/>`;
   const whistle = `<g class="glow">${line('M36-22l14-8M40-6h16', CREAM, 6)}</g>${fill('M-36-16h52a24 24 0 1 1-24 26h-28Z', '#ffd166')}<circle cx="12" cy="10" r="9" fill="${INK}"/>`;
-  const coin = `<g class="flip3"><circle r="28" fill="#ffd166"/><circle r="21" fill="none" stroke="#b57b12" stroke-width="4"/><text y="10" text-anchor="middle" font-family="Lora, Georgia, serif" font-weight="700" font-size="29" fill="#7a4f06">$</text></g>`;
+  const coin = `<g class="flip3"><circle r="28" fill="#ffd166"/><circle r="21" fill="none" stroke="#b57b12" stroke-width="4"/><text y="10" text-anchor="middle" font-family="Baloo, sans-serif" font-weight="700" font-size="29" fill="#7a4f06">$</text></g>`;
   const pie = `<circle r="30" fill="${CREAM}"/><g class="tick">${fill('M0 0V-30A30 30 0 0 1 26 15Z', '#ff6b57')}</g>`;
   const cup = `<g class="steam">${line('M-10-26c-5-7 5-10 0-18M8-26c-5-7 5-10 0-18', CREAM, 5)}</g>${line('M22-8c18-4 18 22 0 20', CREAM, 7)}${fill('M-26-18h50v26c0 24-50 24-50 0Z', CREAM)}${fill('M-26-6h50v12h-50Z', '#19a3bd')}`;
   const pencil = fill('M-34 10l44-44 16 16-44 44-20 4Z', '#ff9d7e') + fill('M-34 10l16 16-20 4Z', CREAM) + fill('M10-34l8-8 16 16-8 8Z', '#8fd3e0');

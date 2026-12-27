@@ -19,7 +19,7 @@ Plain HTML, CSS and JavaScript with no build step. The README lists what each fi
 - No little grey words. Text is large, bold and clear, with a plain color behind it. Patterns and rays stay beside the words, never under them.
 - Full of energy: each page has a big, clean face with its own expression, a backdrop only they have (never the same circle for everyone), and many bright things moving around it. No full bodies: the owner tried them and found them less clean. Empty areas get the faint pattern of little logos (`pattern.svg`, `pattern-light.svg`), never a plain white box.
 - Friendly illustrated characters explain each page. The man on the home page is the logo.
-- The font is Lora.
+- The fonts are Baloo (bold, bubbly headings and buttons) and Nunito (everything else). The owner chose them over Lora: big and small words, friendly, never thin.
 - No big blank gaps that make people think the page has ended.
 - Not too much at once: one step at a time, with Continue or Next.
 - The main thing to do always fits on the first screen. Only Home scrolls like a long page; elsewhere, scrolling is for lists and reading. Extra choices go behind one clear button, and the footer shows only on Home and the creator page.
@@ -35,10 +35,10 @@ Plain HTML, CSS and JavaScript with no build step. The README lists what each fi
 ## Working on it
 
 - The owner is not a developer. Explain results in plain words, and don't hand over steps that can be done for them.
-- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=40` becomes `?v=41`), or visitors keep the old files:
+- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=41` becomes `?v=42`), or visitors keep the old files:
 
   ```bash
-  sed -i 's/v=40/v=41/g' *.html *.js *.css
+  sed -i 's/v=41/v=42/g' *.html *.js *.css
   ```
 
 - Look at screenshots of the pages you changed, on a computer and on a phone, before publishing.

@@ -43,7 +43,7 @@ A first visit takes four short screens: what this is, your first name (optional)
 
 ## How it is built
 
-Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web Audio, MediaRecorder and local storage. PDF reading uses [pdf.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0) and the font is [Lora](https://fonts.google.com/specimen/Lora) (SIL Open Font License). Both are included in `vendor`.
+Plain HTML, CSS and JavaScript with no build step, using the Web Speech API, Web Audio, MediaRecorder and local storage. PDF reading uses [pdf.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0) and the fonts are [Baloo 2](https://fonts.google.com/specimen/Baloo+2) and [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License). All are included in `vendor`.
 
 | File | What is in it |
 |---|---|

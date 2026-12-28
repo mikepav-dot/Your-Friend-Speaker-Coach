@@ -35,10 +35,10 @@ Plain HTML, CSS and JavaScript with no build step. The README lists what each fi
 ## Working on it
 
 - The owner is not a developer. Explain results in plain words, and don't hand over steps that can be done for them.
-- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=41` becomes `?v=42`), or visitors keep the old files:
+- After any change to a `.js`, `.css` or image file, raise the version number everywhere it appears (`?v=42` becomes `?v=43`), or visitors keep the old files:
 
   ```bash
-  sed -i 's/v=41/v=42/g' *.html *.js *.css
+  sed -i 's/v=42/v=43/g' *.html *.js *.css
   ```
 
 - Look at screenshots of the pages you changed, on a computer and on a phone, before publishing.
@@ -69,4 +69,5 @@ node tests/run.js live
 - If no words are heard, the visitor can type the answer and still get a scorecard. Never send them back to the start.
 - Text sizes are 15, 16, 18, 20, 24, 28, 32, 40, 56 and 76. Corners are 8px, and full-width color bands have none. Gaps go in steps of 4.
 - The big scenes (backdrops and moving things) are in `figures.js`; faces, expressions and round portraits are in `guides.js`. All movement stops with “Turn off movement” in the More menu and for people who ask their device for less motion.
+- The browser tab and phone icons are `coach-tab.svg` (a copy of `logo.svg`), `docs/coach-tab.png`, `favicon.ico` and `docs/coach-home.png`. If the logo changes, remake all of them and give them new names, because browsers and chat apps keep old icons for a long time.
 - Each page's colors are `--hue`, `--hue2`, `--pop` and `--bg` in `styles.css`.
